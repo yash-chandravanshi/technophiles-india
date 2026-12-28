@@ -183,7 +183,17 @@ export function getMeta(path) {
     }
     case 'roundtable': {
       const e = getRoundtable(params.slug)
-      if (!e) break
+      /* Published since the build: the browser will fetch it. Give the tab
+         something sensible meanwhile instead of an empty title. */
+      if (!e) {
+        meta.title = t('CXO Roundtable')
+        meta.noindex = true
+        crumbs.push(
+          { name: 'What We Do', path: '/what-we-do' },
+          { name: 'CXO Roundtables', path: '/what-we-do/cxo-roundtables' },
+        )
+        break
+      }
       const when = formatDate(e.start, e.end)
       meta.title = t(`${e.title} — CXO Roundtable, ${e.city}`)
       meta.description = (
@@ -290,7 +300,12 @@ export function getMeta(path) {
       break
     case 'post': {
       const post = getPost(params.slug)
-      if (!post) break
+      if (!post) {
+        meta.title = t('Blog')
+        meta.noindex = true
+        crumbs.push({ name: 'Blog', path: '/blog' })
+        break
+      }
       meta.title = t(post.title)
       meta.description = post.excerpt || meta.description
       if (post.cover) meta.image = post.cover

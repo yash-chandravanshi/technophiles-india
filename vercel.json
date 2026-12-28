@@ -7,20 +7,16 @@
   "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/admin",
-      "destination": "/admin/index.html"
-    },
-    {
       "source": "/admin/:path*",
-      "destination": "/admin/index.html"
+      "destination": "/admin"
     },
     {
       "source": "/roundtables/:slug",
-      "destination": "/roundtables/_fallback.html"
+      "destination": "/roundtables/_fallback"
     },
     {
       "source": "/blog/:slug",
-      "destination": "/blog/_fallback.html"
+      "destination": "/blog/_fallback"
     }
   ],
   "headers": [
