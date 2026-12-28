@@ -74,13 +74,26 @@ function Shell() {
     main.current?.focus({ preventScroll: true })
   }, [path]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Reveal-on-scroll for elements marked .reveal (once each).
+  /*
+   * Reveal-on-scroll for elements marked .reveal (once each).
+   *
+   * The scan has to repeat as the DOM changes, not just when App renders. A
+   * roundtable published since the last build is fetched by a child component,
+   * so only that child re-renders: App's effect never runs again, nothing
+   * observes the new card, and it stays at opacity 0 — in the page, hoverable
+   * and clickable, but invisible. A MutationObserver catches those additions
+   * whoever made them.
+   */
   useEffect(() => {
-    const els = [...document.querySelectorAll('.reveal:not(.is-in)')]
+    const SEL = '.reveal:not(.is-in)'
     if (!('IntersectionObserver' in window)) {
-      els.forEach((el) => el.classList.add('is-in'))
-      return
+      const showAll = () => document.querySelectorAll(SEL).forEach((el) => el.classList.add('is-in'))
+      showAll()
+      const mo = new MutationObserver(showAll)
+      mo.observe(document.body, { childList: true, subtree: true })
+      return () => mo.disconnect()
     }
+
     const io = new IntersectionObserver(
       (entries) =>
         entries.forEach((en) => {
@@ -91,9 +104,27 @@ function Shell() {
         }),
       { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
     )
-    els.forEach((el) => io.observe(el))
-    return () => io.disconnect()
-  })
+    // Observing an element twice is a no-op, so rescanning is safe.
+    const scan = () => document.querySelectorAll(SEL).forEach((el) => io.observe(el))
+    scan()
+
+    /* Coalesce bursts of mutations into one scan per frame. */
+    let queued = 0
+    const mo = new MutationObserver(() => {
+      if (queued) return
+      queued = requestAnimationFrame(() => {
+        queued = 0
+        scan()
+      })
+    })
+    mo.observe(document.body, { childList: true, subtree: true })
+
+    return () => {
+      if (queued) cancelAnimationFrame(queued)
+      mo.disconnect()
+      io.disconnect()
+    }
+  }, [])
 
   return (
     <>
