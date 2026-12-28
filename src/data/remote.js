@@ -1,0 +1,100 @@
+/*
+ * Content published from /admin, folded into the shapes the pages already use.
+ *
+ * scripts/fetch-content.mjs writes _remote.json before every build. When
+ * nothing is configured that file is empty and every export here is an empty
+ * array, so the site falls back to the hand-written content in this folder.
+ * Nothing on a page needs to know where its content came from.
+ */
+import remote from './_remote.json'
+
+const list = (v) => (Array.isArray(v) ? v : [])
+
+export const FETCHED_AT = remote.fetchedAt || null
+export const SOURCES = list(remote.sources)
+
+/* ---------------------------------------------------------------- *
+ * Roundtables → the same object shape as an entry in EVENTS
+ * ---------------------------------------------------------------- */
+
+export const REMOTE_EVENTS = list(remote.roundtables)
+  .filter((r) => r.slug && r.title && r.start)
+  .map((r) => ({
+    slug: r.slug,
+    title: r.title,
+    kind: r.kind || 'roundtable',
+    series: 'roundtable',
+    start: r.start,
+    end: r.end || undefined,
+    city: r.city || null,
+    venue: r.venue || null,
+    topics: list(r.topics),
+    audience: r.audience || undefined,
+    summary: r.summary || undefined,
+    featured: Boolean(r.featured),
+    highlights: list(r.highlights),
+    coverage: [],
+    // partners render as names; a logo uploaded alongside is registered below
+    partners: list(r.partners).map((p) => p?.name).filter(Boolean),
+    site: r.site || null,
+    video: r.video || null,
+    image: r.image || r.hero || null,
+    hero: r.hero || r.image || null,
+    seriesArt: false,
+    gallery: list(r.gallery).map((g) => g?.url).filter(Boolean),
+    speakers: list(r.speakers)
+      .filter((s) => s?.name)
+      .map((s) => ({ name: s.name, role: s.role || '', photo: s.photo || null })),
+    fromCms: true,
+  }))
+
+/** Partner logos uploaded in the Studio, so the event page can show them. */
+export const REMOTE_PARTNERS = list(remote.roundtables)
+  .flatMap((r) => list(r.partners))
+  .filter((p) => p?.name && p?.logo)
+  .map((p) => ({ name: p.name, logo: p.logo }))
+
+/* ---------------------------------------------------------------- *
+ * Blog posts
+ * ---------------------------------------------------------------- */
+
+export const REMOTE_POSTS = list(remote.posts)
+  .filter((p) => p.slug && p.title && Array.isArray(p.body))
+  .map((p) => ({
+    slug: p.slug,
+    title: p.title,
+    excerpt: p.excerpt || '',
+    publishedAt: p.publishedAt,
+    topics: list(p.topics),
+    cover: p.cover || null,
+    coverAlt: p.coverAlt || '',
+    author: p.author?.name ? { name: p.author.name, role: p.author.role || '', photo: p.author.photo || null } : null,
+    body: p.body,
+  }))
+
+/* ---------------------------------------------------------------- *
+ * Silicon Voices — YouTube supplies the video, the Studio the guest
+ * ---------------------------------------------------------------- */
+
+/* "Ravi Kumar | Head of Platform | Silicon Voices" reads as
+   "Ravi Kumar | Head of Platform" on a page already titled Silicon Voices. */
+const trimShowName = (t) =>
+  String(t || '')
+    .replace(/\s*[|\-–—]\s*Silicon Voices\s*$/i, '')
+    .trim()
+
+export const REMOTE_EPISODES = list(remote.episodes)
+  .filter((e) => e.id)
+  .map((e) => ({
+    id: e.id,
+    title: trimShowName(e.title),
+    guest: e.guest || '',
+    role: e.role || '',
+    /* No made-up topic. Without one the episode is still in "All episodes",
+       it just does not claim to be about something nobody chose. */
+    topic: e.topic || '',
+    description: e.description || '',
+    thumb: e.thumb || null,
+    publishedAt: e.publishedAt || null,
+    fromCms: true,
+  }))

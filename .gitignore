@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-server
+.env
+.env.local
+
+# written by scripts/fetch-content.mjs on every build
+src/data/_remote.json

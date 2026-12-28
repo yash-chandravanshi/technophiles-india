@@ -1,0 +1,77 @@
+# Netlify configuration for technophilesindia.com
+#
+# `npm run build` does everything in one pass:
+#   1. scripts/fetch-content.mjs  — pulls roundtables, posts and YouTube episodes
+#   2. vite build                 — the public site
+#   3. prerender                  — writes every route as static HTML
+#   4. scripts/build-admin.mjs    — compiles Sanity Studio into dist/admin
+#
+# So /admin is plain static files on the deploy. There is no server to run and
+# no command to keep alive: `npm run dev:admin` is only for working locally.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # Keeps the build from failing on peer-dependency warnings.
+  NPM_FLAGS = "--no-audit --no-fund"
+
+# ---------------------------------------------------------------------------
+# Sanity Studio at /admin
+#
+# The Studio is a single-page app: it routes /admin/structure/post;abc123
+# itself, and those paths are not files on disk. This rewrite hands any such
+# path back to the Studio shell so a refresh or a deep link does not 404.
+#
+# No `force = true` on purpose. Without it Netlify serves a real file when one
+# exists, so /admin/assets/*.js still loads normally and only unmatched paths
+# fall through to the shell. Adding force here would break the Studio.
+# ---------------------------------------------------------------------------
+[[redirects]]
+  from = "/admin"
+  to = "/admin/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/*"
+  to = "/admin/index.html"
+  status = 200
+
+# Every public page is prerendered to its own HTML file, so the site needs no
+# catch-all rewrite. Netlify serves dist/404.html for anything unmatched.
+
+# ---------------------------------------------------------------------------
+# Headers
+# ---------------------------------------------------------------------------
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "SAMEORIGIN"
+
+# /admin is kept out of search three ways: this header, a noindex tag in the
+# page, and a robots.txt rule the build adds. The Sanity login is what actually
+# protects it — these only stop it being listed.
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+# Vite fingerprints these filenames, so they can be cached hard.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/admin/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

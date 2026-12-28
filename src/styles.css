@@ -1,0 +1,374 @@
+@import "tailwindcss";
+
+/* `dark:` utilities follow the theme set on <html data-theme> */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------- Fonts (self-hosted, latin subset) ---------- */
+/* Bricolage Grotesque, standard axes: weight, width (75–100) and optical size */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2") format("woff2-variations");
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- Colour (see DESIGN.md · Direction "Run of Show") ----------
+   Light is the default. Dark applies when the visitor picks it (data-theme="dark")
+   or, with no choice saved, when their device is set to dark. */
+:root {
+  color-scheme: light;
+  --paper: #f6f4ef;
+  --surface: #ece9e1;
+  --raised: #ffffff;
+  --ink: #0e1022;
+  --muted: #545769;
+  --line: #dcd8cd;
+  --field: #85879a;
+  --brand: #2532d9;
+  --cobalt: #2b39ee;
+  --cobalt-hover: #1f2ccb;
+  --night: #0e1022;
+  --volt: #d6ff3d;
+  --success: #1f7a4d;
+  --danger: #b42318;
+  --ph-a: #e6e2d8;
+  --ph-b: #f1eee7;
+  --ph-line: rgb(14 16 34 / 0.06);
+  --shadow: 0 1px 2px rgb(14 16 34 / 0.06), 0 18px 40px -18px rgb(14 16 34 / 0.25);
+  --lift: drop-shadow(0 1px 1px rgb(14 16 34 / 0.08)) drop-shadow(0 14px 22px rgb(14 16 34 / 0.08));
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0c0e1c;
+  --surface: #14172b;
+  --raised: #1b1f37;
+  --ink: #f1f0ea;
+  --muted: #a3a6bd;
+  --line: #272b45;
+  --field: #6e7290;
+  --brand: #9aa4ff;
+  --cobalt: #2b39ee;
+  --cobalt-hover: #3b49ff;
+  --night: #07081a;
+  --success: #4cc38a;
+  --danger: #ff8b80;
+  --ph-a: #1b1f37;
+  --ph-b: #14172b;
+  --ph-line: rgb(255 255 255 / 0.05);
+  --shadow: 0 0 0 1px #272b45, 0 18px 40px -18px rgb(0 0 0 / 0.7);
+  --lift: drop-shadow(0 0 0.5px #3a3f63) drop-shadow(0 14px 22px rgb(0 0 0 / 0.35));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0c0e1c;
+    --surface: #14172b;
+    --raised: #1b1f37;
+    --ink: #f1f0ea;
+    --muted: #a3a6bd;
+    --line: #272b45;
+    --field: #6e7290;
+    --brand: #9aa4ff;
+    --cobalt: #2b39ee;
+    --cobalt-hover: #3b49ff;
+    --night: #07081a;
+    --success: #4cc38a;
+    --danger: #ff8b80;
+    --ph-a: #1b1f37;
+    --ph-b: #14172b;
+    --ph-line: rgb(255 255 255 / 0.05);
+    --shadow: 0 0 0 1px #272b45, 0 18px 40px -18px rgb(0 0 0 / 0.7);
+    --lift: drop-shadow(0 0 0.5px #3a3f63) drop-shadow(0 14px 22px rgb(0 0 0 / 0.35));
+  }
+}
+
+/* ---------- Design tokens ---------- */
+@theme inline {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-brand: var(--brand);
+  --color-cobalt: var(--cobalt);
+  --color-cobalt-hover: var(--cobalt-hover);
+  --color-night: var(--night);
+  --color-volt: var(--volt);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+
+  --shadow-card: var(--shadow);
+}
+
+@theme {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.5625rem;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 1.953rem;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 2.441rem;
+  --text-3xl--line-height: 1.15;
+  --text-4xl: 3.052rem;
+  --text-4xl--line-height: 1.1;
+  --text-5xl: 3.815rem;
+  --text-5xl--line-height: 1.1;
+  --text-6xl: 4.768rem;
+  --text-6xl--line-height: 1.1;
+  --text-7xl: 5.96rem;
+  --text-7xl--line-height: 1.1;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+}
+
+/* Section labels and metadata: monospace, like a printed run of show */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Condensed display cut for poster numerals and the footer wordmark */
+@utility condensed {
+  font-family: var(--font-display);
+  font-stretch: 75%;
+  font-variation-settings: "wdth" 75;
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  /* Headlines are set large and condensed, so a single long word ("Conversations",
+     "Roundtables") can be wider than a 320px screen and push the page sideways.
+     Breaking is a last resort — it only applies when the word genuinely will
+     not fit — but it stops one long title from breaking a layout. */
+  h1, h2, h3 {
+    overflow-wrap: break-word;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-sans text-base text-ink antialiased;
+    font-weight: 400;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  h1, h2 {
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+  h4 { font-weight: 600; }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--volt); color: #0e1022; }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .on-dark :focus-visible { outline-color: var(--volt); }
+  .on-volt :focus-visible { outline-color: #0e1022; }
+  /* Light cards (the delegate pass) inside dark bands go back to the brand ring */
+  .on-light :focus-visible { outline-color: var(--brand); }
+  [id] { scroll-margin-top: 6rem; }
+}
+
+/* ---------- Layout helpers ---------- */
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 77.5rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 768px) {
+    .wrap { padding-inline: 2rem; }
+  }
+  .section { padding-block: 5rem; }
+  @media (min-width: 1024px) {
+    .section { padding-block: 7rem; }
+  }
+  .prose-tp { max-width: 65ch; }
+  .prose-tp p + p { margin-top: 1rem; }
+
+  /* Photo placeholders — replace with real Technophiles photography */
+  .ph { isolation: isolate; }
+  .ph-fill {
+    position: absolute;
+    inset: 0;
+    transition: transform 300ms var(--ease-out);
+  }
+  .ph-warm .ph-fill {
+    background:
+      repeating-linear-gradient(135deg, var(--ph-line) 0 1px, transparent 1px 16px),
+      linear-gradient(135deg, var(--ph-a), var(--ph-b));
+  }
+  .ph-deep .ph-fill {
+    background:
+      repeating-linear-gradient(135deg, rgb(255 255 255 / 0.09) 0 1px, transparent 1px 16px),
+      var(--cobalt);
+  }
+  .ph-ink .ph-fill {
+    background:
+      repeating-linear-gradient(135deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 16px),
+      #14172b;
+  }
+
+  /* Signature 1 — the volt highlighter, once per page at most */
+  .mark {
+    background: var(--volt);
+    color: #0e1022;
+    padding: 0 0.14em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Signature 2 — ticket stock: notches either side of the perforation at --perf */
+  .ticket {
+    --notch: 11px;
+    --perf: 50%;
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at 0 var(--perf), #0000 97%, #000) 0 0 / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% var(--perf), #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at 0 var(--perf), #0000 97%, #000) 0 0 / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% var(--perf), #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+  }
+  .perf {
+    position: absolute;
+    left: calc(var(--notch, 11px) + 6px);
+    right: calc(var(--notch, 11px) + 6px);
+    top: var(--perf);
+    border-top: 2px dashed currentColor;
+    opacity: 0.28;
+  }
+  .lift { filter: var(--lift); }
+
+  /* Featured ticket: stacked on phones (perforation across), side by side from 1024px (perforation down) */
+  .ticket-feature {
+    --notch: 13px;
+    --perf: 15rem;
+    --perf-x: 38%;
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at 0 var(--perf), #0000 97%, #000) 0 0 / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% var(--perf), #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at 0 var(--perf), #0000 97%, #000) 0 0 / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% var(--perf), #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+  }
+  .perf-v {
+    position: absolute;
+    top: calc(var(--notch) + 6px);
+    bottom: calc(var(--notch) + 6px);
+    left: var(--perf-x);
+    border-left: 2px dashed currentColor;
+    opacity: 0.28;
+  }
+  @media (min-width: 1024px) {
+    .ticket-feature {
+      -webkit-mask:
+        radial-gradient(circle var(--notch) at var(--perf-x) 0, #0000 97%, #000) 0 0 / 100% 51% no-repeat,
+        radial-gradient(circle var(--notch) at var(--perf-x) 100%, #0000 97%, #000) 0 100% / 100% 51% no-repeat;
+      mask:
+        radial-gradient(circle var(--notch) at var(--perf-x) 0, #0000 97%, #000) 0 0 / 100% 51% no-repeat,
+        radial-gradient(circle var(--notch) at var(--perf-x) 100%, #0000 97%, #000) 0 100% / 100% 51% no-repeat;
+    }
+  }
+
+  /* Signature 3 — the lanyard strap that holds the delegate pass */
+  .strap {
+    writing-mode: vertical-rl;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    background: var(--volt);
+    color: #0e1022;
+  }
+  .js .pass-swing { animation: pass-settle 300ms var(--ease-out) both; transform-origin: 50% -4rem; }
+  @keyframes pass-settle {
+    from { transform: translateY(-12px) rotate(-3deg); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+
+  /* Hero ant trails (components/trails.jsx): white on cobalt, trails faint, followers fainter */
+  .ant-field { color: #fff; animation: ant-in 600ms var(--ease-out) both; }
+  .ant-trail { opacity: 0.26; }
+  .ant-ghost { opacity: 0.32; }
+  @keyframes ant-in { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Hero stage: cobalt runs behind the top half of the video screen */
+  .stage-split { background: linear-gradient(to bottom, var(--cobalt) 50%, var(--paper) 50%); }
+
+  .group:hover .ph-fill,
+  .group:hover .ph-img { transform: scale(1.03); }
+  .ph-img { transition: transform 300ms var(--ease-out); }
+
+  /* Scroll reveal — content is always in the HTML; only JS-enabled visitors see the fade */
+  .js .reveal {
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out);
+  }
+  .js .reveal.is-in { opacity: 1; transform: none; }
+
+  /* Horizontal scroller (native, snap) */
+  .snap-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(16rem, 1fr);
+    gap: 1.25rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+  .snap-row > * { scroll-snap-align: start; min-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .js .reveal { opacity: 1; transform: none; }
+  .group:hover .ph-fill, .group:hover .ph-img { transform: none; }
+}

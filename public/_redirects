@@ -1,0 +1,11 @@
+# Sanity Studio is a single-page app: it routes /admin/structure/post;abc itself,
+# and those paths are not files on disk. This hands them back to the Studio shell.
+#
+# No "!" (force) on purpose: without it a real file still wins, so
+# /admin/assets/*.js loads normally and only unmatched paths fall through.
+#
+# netlify.toml carries the same rules for Git-connected deploys. This file is
+# what makes a drag-and-drop deploy behave identically, since a dropped folder
+# has no netlify.toml.
+/admin           /admin/index.html   200
+/admin/*         /admin/index.html   200
