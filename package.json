@@ -3,17 +3,12 @@
   "version": "1.0.0",
   "description": "Technophiles India website \u2014 React + Tailwind, prerendered for SEO",
   "scripts": {
-    "dev": "node scripts/fetch-content.mjs && vite",
-    "dev:admin": "vite --config vite.admin.config.js",
+    "dev": "vite",
     "build": "node scripts/fetch-content.mjs && vite build && vite build --ssr src/entry-server.jsx --outDir dist-server && node scripts/prerender.mjs && node scripts/build-admin.mjs",
-    "build:admin": "vite build --config vite.admin.config.js",
     "build:preview-artifact": "vite build --mode artifact",
     "serve": "vite preview",
     "fetch": "node scripts/fetch-content.mjs",
-    "setup:cms": "node scripts/setup-cms.mjs",
-    "seed:cms": "node scripts/seed-cms.mjs",
-    "cms": "node scripts/cms.mjs",
-    "go-live": "node scripts/go-live.mjs"
+    "build:admin": "vite build --config vite.admin.config.js"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",
@@ -26,10 +21,10 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.1",
-    "sanity": "^7.1.0",
-    "styled-components": "^6.1.19",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "sanity": "^4.10.1",
+    "styled-components": "^6.1.19"
   },
   "private": true,
   "type": "module"

@@ -88,7 +88,7 @@ export function SectionHeader({ eyebrow, time, title, intro, light, action, id, 
     <div className={cx('reveal', align === 'split' ? 'grid gap-6 lg:grid-cols-12 lg:items-end' : 'max-w-3xl', className)}>
       <div className={align === 'split' ? 'lg:col-span-8' : ''}>
         {eyebrow && <Eyebrow light={light} time={time}>{eyebrow}</Eyebrow>}
-        <H id={id} className={cx('mt-5 text-3xl sm:text-4xl lg:text-5xl', light ? 'text-white' : 'text-ink')}>{title}</H>
+        <H id={id} className={cx('mt-5 text-4xl lg:text-5xl', light ? 'text-white' : 'text-ink')}>{title}</H>
         {intro && <p className={cx('mt-4 max-w-[60ch] text-lg', light ? 'text-white/80' : 'text-muted')}>{intro}</p>}
       </div>
       {action && <div className={align === 'split' ? 'lg:col-span-4 lg:justify-self-end' : 'mt-6'}>{action}</div>}

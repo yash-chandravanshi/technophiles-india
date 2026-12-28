@@ -1,5 +1,5 @@
 import { SERVICES } from '../data/content'
-import { getEvent, ROUNDTABLES, allRoundtables } from '../data/events'
+import { getEvent, ROUNDTABLES } from '../data/events'
 import { formatDate } from '../lib/format'
 import { Link } from '../lib/router'
 import { PageHero, SectionHeader, Photo, Button, Eyebrow, Faq } from '../components/ui'
@@ -17,15 +17,7 @@ const INTEREST = {
 
 export default function Service({ params, meta }) {
   const s = SERVICES.find((x) => x.slug === params.slug)
-  /*
-   * Most service pages show two or three events chosen by hand. The CXO
-   * Roundtables page is different: it is where someone goes to see what
-   * roundtables exist, so it lists all of them, newest first, and anything
-   * published in /admin appears here without this file being touched.
-   */
-  const examples = s.showRoundtables
-    ? allRoundtables()
-    : s.examples.map(getEvent).filter(Boolean)
+  const examples = s.examples.map(getEvent).filter(Boolean)
   const others = SERVICES.filter((x) => x.slug !== s.slug)
   return (
     <>
@@ -90,12 +82,7 @@ export default function Service({ params, meta }) {
       {(examples.length > 0 || s.caseNotes) && (
         <section aria-labelledby="ex-title" className="section">
           <div className="wrap">
-            <SectionHeader
-              id="ex-title"
-              eyebrow={s.showRoundtables ? 'Roundtables' : 'Examples'}
-              title={s.showRoundtables ? 'Every roundtable' : examples.length ? 'Where you’ll find it' : 'Recent experiences'}
-              intro={s.showRoundtables ? 'Upcoming first. Open any of them for the full brief, the speakers and how to request an invitation.' : undefined}
-            />
+            <SectionHeader id="ex-title" eyebrow="Examples" title={examples.length ? 'Where you’ll find it' : 'Recent experiences'} />
             {examples.length > 0 && (
               <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {examples.map((e) => <li key={e.slug}><EventCard event={e} /></li>)}

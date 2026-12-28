@@ -11,7 +11,6 @@ The site has light and dark themes. Every colour is a CSS variable in `src/style
 ```bash
 npm install
 npm run dev            # local development at http://localhost:5173
-npm run dev:admin      # the admin panel at http://localhost:3333/admin/
 npm run build          # production build → dist/ (prerendered HTML + sitemap.xml, robots.txt, llms.txt)
 npm run serve          # preview the production build
 ```
@@ -37,18 +36,7 @@ episodes come straight from a YouTube playlist. None of it is switched on until
 the environment variables are set, and with them unset the build behaves exactly
 as it always has.
 
-**Setup is in [ADMIN-SETUP.md](ADMIN-SETUP.md).** In short: `npm run cms -- login`
-once in your browser, then `npm run setup:cms` does the project, dataset, CORS
-origins and `.env.local`, and `npm run seed:cms` imports the roundtables already
-on the site.
-
-**Going live is in [DEPLOY.md](DEPLOY.md)** — the Netlify runbook: repository,
-build settings, every environment variable, the one command that makes `/admin`
-sign in on the live domain, the rebuild webhook and the custom domain.
-
-`/admin` needs no server. `npm run build` compiles Sanity Studio into
-`dist/admin` as static files, so on a host it is simply there. `npm run
-dev:admin` is only for opening the Studio on your own machine.
+**Setup is in [ADMIN-SETUP.md](ADMIN-SETUP.md).**
 
 | Variable | |
 |---|---|

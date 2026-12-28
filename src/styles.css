@@ -167,14 +167,6 @@
 
 /* ---------- Base ---------- */
 @layer base {
-  /* Headlines are set large and condensed, so a single long word ("Conversations",
-     "Roundtables") can be wider than a 320px screen and push the page sideways.
-     Breaking is a last resort — it only applies when the word genuinely will
-     not fit — but it stops one long title from breaking a layout. */
-  h1, h2, h3 {
-    overflow-wrap: break-word;
-  }
-
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;

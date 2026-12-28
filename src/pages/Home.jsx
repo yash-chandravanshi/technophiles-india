@@ -253,13 +253,9 @@ function Experiences() {
             <li key={x.name} className="group relative border-b border-line">
               <Link to={x.to} className="grid grid-cols-[3rem_1fr_auto] items-center gap-x-4 gap-y-2 py-6 lg:grid-cols-[4rem_1fr_16rem_2rem] lg:gap-x-8 lg:py-8">
                 <span className="eyebrow text-muted tabular-nums">0{i + 1}</span>
-                {/* At 320px a 39px "Roundtables" sets a min-content floor the
-                    1fr track cannot go under, which pushed the arrow off the
-                    page. One step down below 375px, and min-w-0 so the track
-                    is free to shrink if a longer format name is ever added. */}
-                <span className="min-w-0 break-words font-display text-2xl font-semibold tracking-tight text-ink transition-colors duration-150 group-hover:text-brand min-[375px]:text-3xl sm:text-4xl lg:text-5xl">{x.name}</span>
-                <ArrowUpRight className="size-6 shrink-0 text-muted transition-colors duration-150 group-hover:text-brand lg:order-last" aria-hidden="true" />
-                <span className="col-start-2 col-end-4 min-w-0 text-sm text-muted lg:col-auto">{x.line}</span>
+                <span className="font-display text-3xl font-semibold tracking-tight text-ink transition-colors duration-150 group-hover:text-brand sm:text-4xl lg:text-5xl">{x.name}</span>
+                <ArrowUpRight className="size-6 text-muted transition-colors duration-150 group-hover:text-brand lg:order-last" aria-hidden="true" />
+                <span className="col-start-2 col-end-4 text-sm text-muted lg:col-auto">{x.line}</span>
               </Link>
               <div aria-hidden="true" className="pointer-events-none absolute right-[22rem] top-1/2 z-10 hidden w-52 -translate-y-1/2 rotate-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100 xl:block">
                 <Photo src={x.image} label={x.photo} tone={x.tone} ratio="aspect-[4/5]" rounded="rounded-lg" className="shadow-card" />
@@ -286,7 +282,7 @@ function SiliconVoicesBand() {
                 <span className="size-2 rounded-full bg-volt" aria-hidden="true" />On air
               </span>
             </div>
-            <h2 id="sv-title" className="mt-6 text-3xl text-white sm:text-5xl lg:text-6xl">Conversations that inspire the next generation.</h2>
+            <h2 id="sv-title" className="mt-6 text-4xl text-white sm:text-5xl lg:text-6xl">Conversations that inspire the next generation.</h2>
             <p className="mt-6 max-w-[48ch] text-lg text-white/85">
               Real conversations with India’s technology leaders on innovation, leadership, technology and what’s next.
             </p>

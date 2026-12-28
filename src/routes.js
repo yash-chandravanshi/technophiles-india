@@ -1,4 +1,4 @@
-import { EVENTS, ROUNDTABLE_PAGES, getEvent, getRoundtable } from './data/events'
+import { EVENTS, getEvent } from './data/events'
 import { SERVICES, TOPIC_PAGES, POSTS, getPost } from './data/content'
 
 const STATIC = {
@@ -26,8 +26,6 @@ export function resolve(path) {
   if (TOPIC_BY_PATH[p]) return { page: 'topic', params: { topic: TOPIC_BY_PATH[p] } }
   let m = p.match(/^\/events\/([a-z0-9-]+)$/)
   if (m && getEvent(m[1])) return { page: 'event', params: { slug: m[1] } }
-  m = p.match(/^\/roundtables\/([a-z0-9-]+)$/)
-  if (m && getRoundtable(m[1])) return { page: 'roundtable', params: { slug: m[1] } }
   m = p.match(/^\/blog\/([a-z0-9-]+)$/)
   if (m && getPost(m[1])) return { page: 'post', params: { slug: m[1] } }
   m = p.match(/^\/what-we-do\/([a-z0-9-]+)$/)
@@ -42,7 +40,6 @@ export function allPaths() {
     ...Object.values(TOPIC_PAGES).map((t) => t.path),
     ...SERVICES.map((s) => `/what-we-do/${s.slug}`),
     ...EVENTS.map((e) => `/events/${e.slug}`),
-    ...ROUNDTABLE_PAGES.map((e) => `/roundtables/${e.slug}`),
     ...POSTS.map((p) => `/blog/${p.slug}`),
   ]
 }

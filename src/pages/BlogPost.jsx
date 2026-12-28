@@ -1,57 +1,47 @@
 import { POSTS, getPost } from '../data/content'
-import { Breadcrumbs, Photo, Button } from '../components/ui'
+import { TOPICS } from '../data/events'
+import { formatDate } from '../lib/format'
+import { Link } from '../lib/router'
+import { Breadcrumbs, Eyebrow, cx } from '../components/ui'
 import { PortableText } from '../components/portable'
-import { Dateline, PostIndex, topicOf } from '../components/posts'
 import NotFound from './NotFound'
 
 export default function BlogPost({ params, meta }) {
   const post = getPost(params.slug)
   if (!post) return <NotFound meta={meta} />
 
-  const topic = topicOf(post)
+  const topic = post.topics?.[0] && TOPICS[post.topics[0]]
   const more = POSTS.filter((p) => p.slug !== post.slug).slice(0, 3)
 
   return (
     <>
-      <header className="relative overflow-hidden border-b border-line bg-paper pt-32 pb-14 lg:pt-40 lg:pb-16">
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-2 bg-cobalt" />
+      <header className="section pb-0">
         <div className="wrap">
-          <Breadcrumbs crumbs={meta.crumbs} />
+          <Breadcrumbs items={meta.crumbs} />
+          <div className="mt-8 max-w-[52rem]">
+            <Eyebrow>{topic ? topic.label : 'Blog'}</Eyebrow>
+            <h1 className="mt-5 text-4xl lg:text-6xl">{post.title}</h1>
+            {post.excerpt && <p className="mt-6 max-w-[60ch] text-xl text-muted">{post.excerpt}</p>}
 
-          <Dateline post={post} className="mt-10" />
-
-          <h1 className="condensed mt-6 max-w-[20ch] text-5xl font-semibold text-ink sm:text-6xl lg:text-7xl">
-            {post.title}
-          </h1>
-
-          {post.excerpt && <p className="mt-7 max-w-[58ch] font-display text-xl text-muted lg:text-2xl">{post.excerpt}</p>}
-
-          {post.author?.name && (
-            <div className="mt-9 flex items-center gap-4 border-t border-line pt-7">
-              {post.author.photo && (
-                <img src={post.author.photo} alt="" className="size-12 rounded-full object-cover" />
+            <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-line pt-6">
+              {post.author?.photo && (
+                <img src={post.author.photo} alt="" className="size-11 rounded-full object-cover" />
               )}
               <p className="text-sm">
-                <span className="block font-medium text-ink">{post.author.name}</span>
-                {post.author.role && <span className="block text-muted">{post.author.role}</span>}
+                {post.author?.name && <span className="font-medium text-ink">{post.author.name}</span>}
+                {post.author?.role && <span className="text-muted"> · {post.author.role}</span>}
+                {post.author?.name && <span className="text-muted"> · </span>}
+                <time dateTime={post.publishedAt} className="text-muted">{formatDate(post.publishedAt)}</time>
               </p>
             </div>
-          )}
+          </div>
         </div>
       </header>
 
       {post.cover && (
-        <figure className="wrap mt-10 lg:mt-14">
-          <Photo
-            src={post.cover}
-            alt={post.coverAlt || ''}
-            label={post.title}
-            ratio="aspect-[16/9] lg:aspect-[21/9]"
-            rounded="rounded-xl"
-            priority
-          />
-          {post.coverAlt && <figcaption className="eyebrow mt-3 text-muted">{post.coverAlt}</figcaption>}
-        </figure>
+        <div className="wrap mt-12">
+          <img src={post.cover} alt={post.coverAlt || ''} className="aspect-[16/8] w-full rounded-lg object-cover" />
+        </div>
       )}
 
       <article className="section">
@@ -60,34 +50,23 @@ export default function BlogPost({ params, meta }) {
         </div>
       </article>
 
-      {/* Byline card: who wrote it, and a way back into the programme. */}
-      <section aria-label="About the author" className="pb-20 lg:pb-28">
-        <div className="wrap">
-          <div className="flex flex-col gap-6 rounded-xl border border-line bg-surface p-7 sm:flex-row sm:items-center sm:justify-between lg:p-9">
-            <div className="flex items-center gap-4">
-              {post.author?.photo && (
-                <img src={post.author.photo} alt="" className="size-14 shrink-0 rounded-full object-cover" />
-              )}
-              <div>
-                <p className="eyebrow text-muted">{post.author?.name ? 'Written by' : 'Published by'}</p>
-                <p className="mt-1.5 font-display text-xl text-ink">{post.author?.name || 'Technophiles India'}</p>
-                {post.author?.role && <p className="text-sm text-muted">{post.author.role}</p>}
-              </div>
-            </div>
-            <Button to={topic ? topic.path : '/events'} variant="secondary">
-              {topic ? `See ${topic.label} events` : 'See upcoming events'}
-            </Button>
-          </div>
-        </div>
-      </section>
-
       {more.length > 0 && (
-        <section aria-labelledby="more-title" className="section border-t border-line bg-surface">
+        <section aria-labelledby="more-title" className="section border-t border-line">
           <div className="wrap">
-            <h2 id="more-title" className="text-3xl lg:text-4xl">
-              More from the blog
-            </h2>
-            <PostIndex posts={more} className="mt-8" />
+            <h2 id="more-title" className="text-3xl">More from the blog</h2>
+            <ul className={cx('mt-8 grid gap-6', more.length > 1 && 'md:grid-cols-2', more.length > 2 && 'lg:grid-cols-3')}>
+              {more.map((p) => (
+                <li key={p.slug} className="group relative rounded-lg border border-line p-6 hover:border-brand/40">
+                  <p className="text-sm text-muted">{formatDate(p.publishedAt)}</p>
+                  <h3 className="mt-2 font-sans text-lg font-medium tracking-normal">
+                    <Link to={`/blog/${p.slug}`} className="after:absolute after:inset-0 group-hover:text-brand">
+                      {p.title}
+                    </Link>
+                  </h3>
+                  {p.excerpt && <p className="mt-2 line-clamp-3 text-sm text-muted">{p.excerpt}</p>}
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       )}

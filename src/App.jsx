@@ -30,7 +30,6 @@ const PAGES = {
   eventsPast: Events,
   calendar: Calendar,
   event: EventDetail,
-  roundtable: EventDetail,
   topic: Topic,
   siliconVoices: SiliconVoices,
   partners: Partners,

@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
-import { SERIES, TOPICS, eventTopics, eventPath} from '../data/events'
+import { SERIES, TOPICS, eventTopics } from '../data/events'
 import { dateBlock, formatDate, isUpcoming, weekday } from '../lib/format'
 import { Link } from '../lib/router'
 import { cx } from './ui'
@@ -42,7 +42,7 @@ export function bannerTone(e) {
 
 /** Where an event links: its own website when it has one (new tab), otherwise its page here. */
 export function eventHref(e) {
-  return e.site ? { href: e.site, external: true } : { href: eventPath(e), external: false }
+  return e.site ? { href: e.site, external: true } : { href: `/events/${e.slug}`, external: false }
 }
 
 /** Standard event card, printed as a ticket: the event's banner, date stub, perforation, details. */
@@ -91,7 +91,7 @@ export function EventCard({ event, headingLevel = 3 }) {
                 {go.external ? <ArrowUpRight className="size-4" aria-hidden="true" /> : <ArrowRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />}
               </span>
               {go.external && (
-                <Link to={eventPath(event)} className="relative z-10 text-sm text-muted underline underline-offset-4 hover:text-ink">Details</Link>
+                <Link to={`/events/${event.slug}`} className="relative z-10 text-sm text-muted underline underline-offset-4 hover:text-ink">Details</Link>
               )}
             </div>
           </div>
@@ -108,7 +108,7 @@ export function EventRow({ event }) {
       <p className="eyebrow text-muted sm:col-span-3">{formatDate(event.start, event.end)}</p>
       <div className="sm:col-span-6">
         <h3 className="font-display text-xl font-medium tracking-tight text-ink">
-          <Link to={eventPath(event)} className="after:absolute after:inset-0 group-hover:text-brand">{event.title}</Link>
+          <Link to={`/events/${event.slug}`} className="after:absolute after:inset-0 group-hover:text-brand">{event.title}</Link>
         </h3>
         <p className="text-sm text-muted">{formatLabel(event)}</p>
       </div>

@@ -16,14 +16,7 @@ import path from 'node:path'
 export default defineConfig({
   root: path.resolve('sanity'),
   base: '/admin/',
-  /* Without this, Vite looks for .env files inside sanity/ because that is the
-     root above, and never finds the project's own .env.local. */
-  envDir: path.resolve('.'),
   plugins: [react()],
-  server: {
-    port: 3333,
-    open: '/admin/',
-  },
   build: {
     outDir: path.resolve('dist/admin'),
     emptyOutDir: true,

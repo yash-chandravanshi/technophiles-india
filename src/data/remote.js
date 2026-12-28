@@ -76,23 +76,14 @@ export const REMOTE_POSTS = list(remote.posts)
  * Silicon Voices — YouTube supplies the video, the Studio the guest
  * ---------------------------------------------------------------- */
 
-/* "Ravi Kumar | Head of Platform | Silicon Voices" reads as
-   "Ravi Kumar | Head of Platform" on a page already titled Silicon Voices. */
-const trimShowName = (t) =>
-  String(t || '')
-    .replace(/\s*[|\-–—]\s*Silicon Voices\s*$/i, '')
-    .trim()
-
 export const REMOTE_EPISODES = list(remote.episodes)
   .filter((e) => e.id)
   .map((e) => ({
     id: e.id,
-    title: trimShowName(e.title),
+    title: e.title || '',
     guest: e.guest || '',
     role: e.role || '',
-    /* No made-up topic. Without one the episode is still in "All episodes",
-       it just does not claim to be about something nobody chose. */
-    topic: e.topic || '',
+    topic: e.topic || 'leadership',
     description: e.description || '',
     thumb: e.thumb || null,
     publishedAt: e.publishedAt || null,

@@ -56,32 +56,26 @@ function group(blocks) {
   return out
 }
 
-function Block({ block, lead }) {
+function Block({ block }) {
   if (block._type === 'image') {
     if (!block.url) return null
     return (
-      <figure className="my-12">
-        <img src={block.url} alt={block.alt || ''} loading="lazy" className="w-full rounded-xl" />
-        {block.caption && <figcaption className="eyebrow mt-3 text-muted">{block.caption}</figcaption>}
+      <figure className="my-10">
+        <img src={block.url} alt={block.alt || ''} loading="lazy" className="w-full rounded-lg" />
+        {block.caption && <figcaption className="mt-3 text-sm text-muted">{block.caption}</figcaption>}
       </figure>
     )
   }
   if (block._type !== 'block') return null
 
   switch (block.style) {
-    /* A hairline above each H2 reads as a printed section break, and keeps to
-       the "hairlines come first" rule in DESIGN.md. */
     case 'h2':
-      return (
-        <h2 className="mt-14 border-t border-line pt-8 text-3xl text-ink first:mt-0 first:border-0 first:pt-0 lg:text-4xl">
-          <Line block={block} />
-        </h2>
-      )
+      return <h2 className="mt-12 text-3xl text-ink lg:text-4xl"><Line block={block} /></h2>
     case 'h3':
       return <h3 className="mt-10 text-2xl text-ink"><Line block={block} /></h3>
     case 'blockquote':
       return (
-        <blockquote className="my-10 border-l-2 border-cobalt pl-6 font-display text-2xl text-ink lg:text-3xl">
+        <blockquote className="my-8 border-l-2 border-cobalt pl-6 text-xl text-ink">
           <Line block={block} />
         </blockquote>
       )
@@ -89,35 +83,20 @@ function Block({ block, lead }) {
       // Sanity emits an empty block for a blank line; nothing to render.
       const empty = (block.children || []).every((c) => !c.text?.trim())
       if (empty) return null
-      /* Body copy is ink, not muted: muted is for metadata, and a whole
-         article set in it reads washed out. The opening paragraph carries a
-         step up in size, the way a standfirst does in print. */
-      return (
-        <p className={cx(lead ? 'text-xl text-ink lg:text-2xl' : 'mt-6 text-lg text-ink')}>
-          <Line block={block} />
-        </p>
-      )
+      return <p className="mt-6 text-lg text-muted"><Line block={block} /></p>
     }
   }
 }
 
-/** The first body paragraph, which gets the standfirst treatment. */
-const isOpener = (b) =>
-  b?._type === 'block' && !b.style?.startsWith('h') && b.style !== 'blockquote' && !b.listItem &&
-  (b.children || []).some((c) => c.text?.trim())
-
 export function PortableText({ value, className }) {
   if (!Array.isArray(value) || value.length === 0) return null
-  const groups = group(value)
-  const leadKey = groups.find((g) => g.block && isOpener(g.block))?.block?._key
-
   return (
-    <div className={cx('max-w-[65ch]', className)}>
-      {groups.map((g, i) =>
+    <div className={cx('max-w-[68ch]', className)}>
+      {group(value).map((g, i) =>
         g.list ? (
           <ListBlock key={i} kind={g.list} items={g.items} />
         ) : (
-          <Block key={g.block._key || i} block={g.block} lead={!!leadKey && g.block._key === leadKey} />
+          <Block key={g.block._key || i} block={g.block} />
         ),
       )}
     </div>
@@ -127,12 +106,7 @@ export function PortableText({ value, className }) {
 function ListBlock({ kind, items }) {
   const L = kind === 'number' ? 'ol' : 'ul'
   return (
-    <L
-      className={cx(
-        'mt-6 space-y-2.5 pl-6 text-lg text-ink marker:text-brand',
-        kind === 'number' ? 'list-decimal' : 'list-disc',
-      )}
-    >
+    <L className={cx('mt-6 space-y-2 pl-6 text-lg text-muted', kind === 'number' ? 'list-decimal' : 'list-disc')}>
       {items.map((b) => (
         <li key={b._key}>
           <Line block={b} />
