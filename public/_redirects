@@ -9,3 +9,9 @@
 # has no netlify.toml.
 /admin           /admin/index.html   200
 /admin/*         /admin/index.html   200
+
+# A roundtable or post created in /admin has no file here until the next build.
+# These send such a URL to a shell that fills itself in from Sanity. Unforced,
+# so a page that WAS built still serves its own prerendered HTML.
+/roundtables/*   /roundtables/_fallback.html   200
+/blog/*          /blog/_fallback.html          200

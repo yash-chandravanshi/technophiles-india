@@ -1,6 +1,6 @@
 import { SITE } from './data/site'
 import { calendarEvents, calendarFaqs } from './lib/calendar'
-import { EVENTS, SERIES, getEvent, upcomingEvents, eventsByTopic } from './data/events'
+import { EVENTS, SERIES, getEvent, getRoundtable, upcomingEvents, eventsByTopic } from './data/events'
 import { SERVICES, TOPIC_PAGES, FAQ_GENERAL, EPISODES, POSTS, getPost } from './data/content'
 import { formatDate, isUpcoming } from './lib/format'
 import { resolve } from './routes'
@@ -178,6 +178,44 @@ export function getMeta(path) {
           }),
         },
         faqLd(calendarFaqs()),
+      ]
+      break
+    }
+    case 'roundtable': {
+      const e = getRoundtable(params.slug)
+      if (!e) break
+      const when = formatDate(e.start, e.end)
+      meta.title = t(`${e.title} — CXO Roundtable, ${e.city}`)
+      meta.description = (
+        e.summary ||
+        `A closed-door, invitation-only roundtable for senior technology leaders. ${when}, ${e.venue ? `${e.venue}, ` : ''}${e.city}.`
+      ).slice(0, 300)
+      if (e.image || e.hero) meta.image = e.image || e.hero
+      crumbs.push(
+        { name: 'What We Do', path: '/what-we-do' },
+        { name: 'CXO Roundtables', path: '/what-we-do/cxo-roundtables' },
+        { name: e.title, path },
+      )
+      meta.ld = [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Event',
+          name: e.title,
+          description: e.summary || undefined,
+          startDate: e.start,
+          ...(e.end ? { endDate: e.end } : {}),
+          eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+          eventStatus: 'https://schema.org/EventScheduled',
+          location: {
+            '@type': 'Place',
+            name: e.venue || e.city,
+            address: { '@type': 'PostalAddress', addressLocality: e.city, addressCountry: 'IN' },
+          },
+          organizer: { '@id': ORG_ID },
+          url: abs(`/roundtables/${e.slug}`),
+          ...(e.image || e.hero ? { image: e.image || e.hero } : {}),
+          isAccessibleForFree: false,
+        },
       ]
       break
     }

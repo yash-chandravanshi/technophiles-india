@@ -186,9 +186,25 @@ const BUILT_IN_EVENTS = RAW_EVENTS.map((e) => {
  * moved into the Studio later without creating a duplicate page.
  */
 const cmsSlugs = new Set(REMOTE_EVENTS.map((e) => e.slug))
-export const EVENTS = [...BUILT_IN_EVENTS.filter((e) => !cmsSlugs.has(e.slug)), ...REMOTE_EVENTS].sort((a, b) =>
+const ALL_ENTRIES = [...BUILT_IN_EVENTS.filter((e) => !cmsSlugs.has(e.slug)), ...REMOTE_EVENTS].sort((a, b) =>
   String(a.start).localeCompare(String(b.start)),
 )
+
+/*
+ * Roundtables are not events. They are closed-door, invitation-only sessions
+ * hosted with a partner, and the business treats them as a separate thing, so
+ * they stay out of EVENTS entirely: off the events listings, off the topic
+ * pages, out of the calendar feed. They live at /roundtables/<slug> and are
+ * listed on the CXO Roundtables page.
+ *
+ * They share the same shape and the same page template, because the
+ * information on them is the same: date, city, venue, speakers, partners.
+ */
+export const EVENTS = ALL_ENTRIES.filter((e) => e.kind !== 'roundtable')
+export const ROUNDTABLE_PAGES = ALL_ENTRIES.filter((e) => e.kind === 'roundtable')
+
+/** Where a given entry's page lives. Events and roundtables are separate. */
+export const eventPath = (e) => (e.kind === 'roundtable' ? `/roundtables/${e.slug}` : `/events/${e.slug}`)
 
 /** Recent closed-door roundtables (from /roundtable.php). Shown as a record on the CXO Roundtables page. */
 export const ROUNDTABLES = [
@@ -215,8 +231,38 @@ export const ROUNDTABLES = [
 // ---------- Queries (swap these for CMS calls) ----------
 export const eventTopics = (e) => e.topics || SERIES[e.series]?.topics || []
 export const getEvent = (slug) => EVENTS.find((e) => e.slug === slug)
+export const getRoundtable = (slug) => ROUNDTABLE_PAGES.find((e) => e.slug === slug)
+/** Either kind, for the shared detail page. */
+export const getEntry = (slug) => getEvent(slug) || getRoundtable(slug)
 export const upcomingEvents = () => EVENTS.filter(isUpcoming).sort((a, b) => a.start.localeCompare(b.start))
 export const pastEvents = () => EVENTS.filter((e) => !isUpcoming(e)).sort((a, b) => b.start.localeCompare(a.start))
+
+/* Upcoming first, then most recent. Drives the CXO Roundtables page, so one
+   published in /admin shows up there on its own. */
+export const orderRoundtables = (entries) => [
+  ...entries.filter(isUpcoming).sort((a, b) => a.start.localeCompare(b.start)),
+  ...entries.filter((e) => !isUpcoming(e)).sort((a, b) => b.start.localeCompare(a.start)),
+]
+
+/**
+ * The roundtable list as it would be if the CMS held `liveEntries`.
+ *
+ * Same rules as the build-time merge above, so a roundtable published since
+ * the build lands in its proper place by date rather than tacked on the end.
+ * Given null (the live fetch failed, or was never made) it answers with the
+ * list the page was built with.
+ */
+export const mergeRoundtables = (liveEntries) => {
+  if (!Array.isArray(liveEntries)) return allRoundtables()
+  const live = new Set(liveEntries.map((e) => e.slug))
+  const all = [...BUILT_IN_EVENTS.filter((e) => !live.has(e.slug)), ...liveEntries]
+  return orderRoundtables(all.filter((e) => e.kind === 'roundtable'))
+}
+
+export const allRoundtables = () => [
+  ...ROUNDTABLE_PAGES.filter(isUpcoming).sort((a, b) => a.start.localeCompare(b.start)),
+  ...ROUNDTABLE_PAGES.filter((e) => !isUpcoming(e)).sort((a, b) => b.start.localeCompare(a.start)),
+]
 export const featuredEvent = () => upcomingEvents().find((e) => e.featured) || upcomingEvents().find((e) => e.kind === 'conference')
 export const eventsByTopic = (topic) => EVENTS.filter((e) => eventTopics(e).includes(topic))
 export const cities = () => [...new Set(EVENTS.map((e) => e.city))].sort()

@@ -15,9 +15,12 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { loadEnv, ROOT as root } from './lib/env.mjs'
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
+/* Vite reads .env files for the browser bundle; this script is plain Node and
+   has to read them itself, or it reports "not configured" with the answer
+   sitting in a file beside it. */
+const envFiles = loadEnv()
 const OUT = path.join(root, 'src', 'data', '_remote.json')
 
 const SANITY_PROJECT = process.env.SANITY_PROJECT_ID || process.env.VITE_SANITY_PROJECT_ID || ''
@@ -26,6 +29,14 @@ const YT_KEY = process.env.YOUTUBE_API_KEY || ''
 const YT_PLAYLIST = process.env.YOUTUBE_PLAYLIST_ID || ''
 
 const empty = { roundtables: [], posts: [], episodes: [], fetchedAt: null, sources: [] }
+
+/* Say which file was read and what is missing from it, rather than naming a
+   variable and leaving the reader to guess where it should live. */
+function hint(what) {
+  return envFiles.length
+    ? `            no ${what} in ${envFiles.join(' or ')}`
+    : `            create .env.local in this folder and put ${what} in it`
+}
 
 /* ------------------------------------------------------------------ */
 
@@ -40,8 +51,14 @@ async function getJSON(url, what) {
 
 /* ---------------------------- Sanity ------------------------------- */
 
+/*
+ * Published documents only. Sanity keeps an unpublished edit as a separate
+ * "drafts.*" document, and on the free plan the dataset is public, so without
+ * the path() filter a draft would be fetched and put on the live site the next
+ * time it built. Publish is what should make something public, nothing else.
+ */
 const GROQ = {
-  roundtables: `*[_type == "roundtable" && defined(slug.current)]{
+  roundtables: `*[_type == "roundtable" && defined(slug.current) && !(_id in path("drafts.**"))]{
     "slug": slug.current, title, kind, summary, audience, topics,
     start, end, city, venue, site, video, featured, highlights,
     "speakers": speakers[]{name, role, "photo": photo.asset->url},
@@ -51,7 +68,7 @@ const GROQ = {
     "gallery": gallery[]{"url": asset->url, alt}
   } | order(start desc)`,
 
-  posts: `*[_type == "post" && defined(slug.current) && defined(body) && publishedAt <= now()]{
+  posts: `*[_type == "post" && defined(slug.current) && defined(body) && publishedAt <= now() && !(_id in path("drafts.**"))]{
     "slug": slug.current, title, excerpt, publishedAt, topics,
     "cover": cover.asset->url, "coverAlt": cover.alt,
     author{name, role, "photo": photo.asset->url},
@@ -61,12 +78,13 @@ const GROQ = {
     }
   } | order(publishedAt desc)`,
 
-  episodes: `*[_type == "episode" && defined(videoId)]{ videoId, guest, role, topic, titleOverride, hidden }`,
+  episodes: `*[_type == "episode" && defined(videoId) && !(_id in path("drafts.**"))]{ videoId, guest, role, topic, titleOverride, hidden }`,
 }
 
 async function fromSanity() {
   if (!SANITY_PROJECT) {
-    console.log('  Sanity    not configured (no SANITY_PROJECT_ID) — using src/data/*.js')
+    console.log('  Sanity    not configured — using src/data/*.js')
+    console.log(hint('VITE_SANITY_PROJECT_ID'))
     return null
   }
   const base = `https://${SANITY_PROJECT}.apicdn.sanity.io/v2024-01-01/data/query/${encodeURIComponent(SANITY_DATASET)}`
@@ -85,17 +103,71 @@ async function fromSanity() {
 
 const DEAD = new Set(['Private video', 'Deleted video'])
 
+/*
+ * Works out the playlist to read from whatever was put in the env var.
+ *
+ * People reach for the address bar, so YOUTUBE_PLAYLIST_ID gets a channel URL
+ * at least as often as a playlist id. Rather than fail with "404 playlist not
+ * found", accept any of these and resolve it:
+ *
+ *   PLxxxx / UUxxxx           a playlist id, used as is
+ *   ...playlist?list=PLxxxx   a playlist link
+ *   UCxxxx                    a channel id  -> that channel's uploads
+ *   @handle or a channel URL  -> that channel's uploads
+ *
+ * A channel resolves to its "uploads" playlist, which is every public video on
+ * it. That is right when the channel is the show. If the channel carries other
+ * content too, make a playlist on YouTube and use its id instead.
+ */
+async function resolvePlaylist(input, key) {
+  const raw = String(input).trim()
+
+  const inUrl = raw.match(/[?&]list=([A-Za-z0-9_-]+)/)
+  if (inUrl) return { id: inUrl[1], how: 'playlist link' }
+
+  if (/^(PL|UU|LL|FL|OL)[A-Za-z0-9_-]{10,}$/.test(raw)) return { id: raw, how: 'playlist id' }
+
+  // a channel id is one letter away from its uploads playlist
+  const chanId = raw.match(/\/channel\/(UC[A-Za-z0-9_-]{20,})/) || raw.match(/^(UC[A-Za-z0-9_-]{20,})$/)
+  if (chanId) return { id: 'UU' + chanId[1].slice(2), how: 'channel id' }
+
+  const handle =
+    (raw.match(/youtube\.com\/@([A-Za-z0-9._-]+)/) || [])[1] ||
+    (raw.match(/^@([A-Za-z0-9._-]+)$/) || [])[1] ||
+    (raw.match(/youtube\.com\/(?:c|user)\/([A-Za-z0-9._-]+)/) || [])[1]
+
+  if (handle) {
+    const data = await getJSON(
+      'https://www.googleapis.com/youtube/v3/channels' +
+        `?part=contentDetails&forHandle=${encodeURIComponent(handle)}&key=${encodeURIComponent(key)}`,
+      'YouTube channel lookup',
+    )
+    const uploads = data.items?.[0]?.contentDetails?.relatedPlaylists?.uploads
+    if (uploads) return { id: uploads, how: `@${handle}` }
+    throw new Error(`YouTube: no channel found for @${handle}`)
+  }
+
+  throw new Error(
+    `YOUTUBE_PLAYLIST_ID is not a playlist or a channel: "${raw.slice(0, 60)}". ` +
+      'Use a playlist id (PL… or UU…), a playlist link, or a channel link.',
+  )
+}
+
 async function fromYouTube() {
   if (!YT_KEY || !YT_PLAYLIST) {
-    console.log('  YouTube   not configured (no YOUTUBE_API_KEY / YOUTUBE_PLAYLIST_ID) — using src/data/content.js')
+    console.log('  YouTube   not configured — using src/data/content.js')
+    console.log(hint('YOUTUBE_API_KEY and YOUTUBE_PLAYLIST_ID'))
     return null
   }
+  const { id: playlistId, how } = await resolvePlaylist(YT_PLAYLIST, YT_KEY)
+  if (how !== 'playlist id') console.log(`  YouTube   resolved ${how} to playlist ${playlistId}`)
+
   const items = []
   let pageToken = ''
   do {
     const url =
       'https://www.googleapis.com/youtube/v3/playlistItems' +
-      `?part=snippet,contentDetails&maxResults=50&playlistId=${encodeURIComponent(YT_PLAYLIST)}` +
+      `?part=snippet,contentDetails&maxResults=50&playlistId=${encodeURIComponent(playlistId)}` +
       `&key=${encodeURIComponent(YT_KEY)}${pageToken ? `&pageToken=${pageToken}` : ''}`
     const data = await getJSON(url, 'YouTube playlist')
     for (const it of data.items || []) {

@@ -64,7 +64,7 @@ export default function SiliconVoices({ meta }) {
             {list.map((ep) => (
               <li key={ep.id} className="reveal">
                 <YouTube id={ep.id} title={[ep.title, ep.guest].filter(Boolean).join(' — ')} poster={ep.thumb} className="rounded-xl" />
-                <p className="mt-4 eyebrow text-brand">{EPISODE_TOPICS[ep.topic]}</p>
+                {EPISODE_TOPICS[ep.topic] && <p className="mt-4 eyebrow text-brand">{EPISODE_TOPICS[ep.topic]}</p>}
                 <h3 className="mt-2 text-xl">{ep.title}</h3>
                 {(ep.guest || ep.role) && <p className="mt-1 text-sm text-muted">{[ep.guest, ep.role].filter(Boolean).join(' · ')}</p>}
               </li>

@@ -1,4 +1,4 @@
-import { EVENTS, getEvent } from './data/events'
+import { EVENTS, ROUNDTABLE_PAGES, getEvent, getRoundtable } from './data/events'
 import { SERVICES, TOPIC_PAGES, POSTS, getPost } from './data/content'
 
 const STATIC = {
@@ -26,8 +26,14 @@ export function resolve(path) {
   if (TOPIC_BY_PATH[p]) return { page: 'topic', params: { topic: TOPIC_BY_PATH[p] } }
   let m = p.match(/^\/events\/([a-z0-9-]+)$/)
   if (m && getEvent(m[1])) return { page: 'event', params: { slug: m[1] } }
+  /* Roundtables and posts are created in /admin between builds, so these two
+     accept any well-formed slug. The page itself decides: it renders from
+     built-in content, or asks Sanity, and only then shows a 404. Events stay
+     strict because they are curated in the repo, not the Studio. */
+  m = p.match(/^\/roundtables\/([a-z0-9-]+)$/)
+  if (m) return { page: 'roundtable', params: { slug: m[1] } }
   m = p.match(/^\/blog\/([a-z0-9-]+)$/)
-  if (m && getPost(m[1])) return { page: 'post', params: { slug: m[1] } }
+  if (m) return { page: 'post', params: { slug: m[1] } }
   m = p.match(/^\/what-we-do\/([a-z0-9-]+)$/)
   if (m && SERVICES.some((s) => s.slug === m[1])) return { page: 'service', params: { slug: m[1] } }
   return { page: 'notFound', params: {} }
@@ -40,6 +46,7 @@ export function allPaths() {
     ...Object.values(TOPIC_PAGES).map((t) => t.path),
     ...SERVICES.map((s) => `/what-we-do/${s.slug}`),
     ...EVENTS.map((e) => `/events/${e.slug}`),
+    ...ROUNDTABLE_PAGES.map((e) => `/roundtables/${e.slug}`),
     ...POSTS.map((p) => `/blog/${p.slug}`),
   ]
 }

@@ -19,54 +19,173 @@ deploy today and connect this next week.
 
 ---
 
-## 1. Sanity (25 minutes, once)
+## 1. Sanity — mostly automatic
 
-### Create the project
+There is exactly one thing a script cannot do for you: sign in. Creating the
+account accepts Sanity's terms, and that has to be you, in your browser, under
+your own login. Everything after it is handled by `npm run setup:cms`.
+
+### The part only you can do (about 3 minutes)
 
 1. Sign up at [sanity.io](https://www.sanity.io) with the account the business
    will keep. Free plan, no card.
-2. Create a project. Call it **Technophiles India**. Dataset name: `production`.
-3. Copy the **Project ID** from the project's dashboard. It looks like `7xk2p9ab`.
+2. In the project folder, run:
 
-### Add the invite list
+```
+npx sanity login
+```
 
-**Manage → Members → Invite.** Everyone who should be able to publish needs an
-invite. They sign in with Google or an email link. There is no shared password
-to pass around, and removing someone is one click.
+Pick the same account. It opens a browser, you approve, and the CLI is signed in.
 
-The free plan covers 20 people, which is far more than you need.
+**On Windows PowerShell** `npx` may be refused with *"npx.ps1 cannot be loaded
+because running scripts is disabled on this system"*. That is PowerShell's
+default execution policy, not a problem with the project. Use `npx.cmd` instead:
 
-### Point the site at it
+```
+npx.cmd sanity login
+```
 
-Set these on your host (Vercel, Netlify or Cloudflare → Settings → Environment
-variables):
+The project's own scripts are unaffected: they call the tools in `node_modules`
+through Node directly, never through `npx`.
+
+### The part the script does
+
+```
+npm run setup:cms
+```
+
+It will:
+
+- create the **Technophiles India** project, or let you pick one you already have
+- create the `production` dataset
+- **allow your domains to reach the API** — your live site, the `www` variant and
+  `localhost:5173`. Without this the admin panel loads and then cannot connect,
+  which is the single most confusing way this can fail
+- create the deploy webhook, if you paste in a deploy hook URL
+- take your YouTube key and playlist, if you have them ready
+- write `.env.local`
+- run a real fetch to prove it works
+- print the exact variables to set on your host
+
+Run it as many times as you like. It reuses what already exists.
+
+### Then put the existing roundtables in
+
+```
+npm run seed:cms
+```
+
+That imports the 18 roundtables already on the site — the two upcoming ones and
+the sixteen on the CXO Roundtables record list — with their dates, cities,
+venues and partners, so the Studio opens with real content instead of an empty
+list. They have no images, because the site never had any for them; add a banner
+to each from the Images tab when you have one.
+
+Running it twice does nothing the second time. Pass `--replace` if you
+deliberately want to overwrite what is in the Studio with what is in the files.
+
+### On your host
+
+The script prints these. Set them in Netlify (or Vercel, Cloudflare) under
+Settings → Environment variables, then redeploy:
 
 ```
 VITE_SANITY_PROJECT_ID = 7xk2p9ab
 VITE_SANITY_DATASET    = production
 ```
 
-Redeploy. `/admin` now loads the Studio and asks for a login.
+**That alone is not enough.** Sanity also has to accept browser requests coming
+from the live domain, or `/admin` loads and then shows "Connect this Studio to
+your project" instead of a login. One command does it:
 
-### Make publishing rebuild the site
+```bash
+npm run cms -- login
+npm run go-live -- https://your-domain.com
+```
 
-Without this, publishing changes the content but the live pages stay as they
-were until the next deploy.
+`/admin` now loads the Studio and asks for a login.
 
-1. In your host, create a **Deploy Hook** and copy the URL.
-   Vercel: Settings → Git → Deploy Hooks. Netlify: Site configuration → Build &
-   deploy → Build hooks.
-2. In Sanity: **Manage → API → Webhooks → Create webhook**.
-   - URL: the deploy hook you just copied
-   - Dataset: `production`
-   - Trigger on: Create, Update, Delete
-   - HTTP method: POST
-   - Filter: `_type in ["roundtable", "post", "episode"]`
+For the full launch sequence on Netlify — repository, build settings, every
+variable, the rebuild webhook and the domain — see **DEPLOY.md**.
 
-Publish something and the site rebuilds. One to two minutes from clicking
-Publish to the page being live.
+### Invite the team
 
----
+**[sanity.io/manage](https://www.sanity.io/manage) → Members → Invite.** They sign
+in with Google or an email link. No shared password, and removing someone is one
+click. The free plan covers 20 people.
+
+### If you would rather do it by hand
+
+Every step the script takes has a manual equivalent:
+
+| Step | By hand |
+|---|---|
+| Create project and dataset | sanity.io/manage → Create new project, dataset `production` |
+| Allow your domains | Manage → API → CORS origins → Add. Add your domain and `http://localhost:5173`, both with **Allow credentials** ticked |
+| Deploy webhook | Manage → API → Webhooks → Create. URL = your host's deploy hook, dataset `production`, trigger on create/update/delete, filter `_type in ["roundtable", "post", "episode"]` |
+| Environment variables | As above |
+
+## 1b. Opening the admin while developing
+
+`/admin` is a separate application. `npm run dev` serves only the website, so
+`localhost:5173/admin` shows the site's own "page not found". That is expected.
+
+Start the admin on its own server, in a second terminal:
+
+```
+npm run dev:admin
+```
+
+Then open **http://localhost:3333/admin/**.
+
+The first time, the Studio says *"Connect this Studio to your project"* with an
+**Add CORS origin** button. Click it, approve, reload. That is the CORS step, done
+from inside the Studio instead of the management console.
+
+On the deployed site none of this applies. `npm run build` puts the Studio at
+`/admin` on your own domain, which is the address the client will use.
+
+### If the Studio shows "not connected yet"
+
+The project id is not reaching it. Check that a file named exactly `.env.local`
+exists in the project folder, containing:
+
+```
+VITE_SANITY_PROJECT_ID=your_project_id
+VITE_SANITY_DATASET=production
+```
+
+Editing `.env.example` does nothing. It is a template, and Vite does not read it.
+Copy it to `.env.local` and edit that.
+
+## 1c. Seeing what you published
+
+Content is pulled into the site **when the site builds**, not live from the
+browser. That is what keeps every page static and fast. So after you hit Publish
+in the Studio, the site needs to fetch again.
+
+While developing, `npm run dev` now fetches first, so stopping and restarting it
+is enough.
+
+Better, if the dev server is already running: leave it running, and in a second
+terminal run
+
+```
+npm run fetch
+```
+
+That rewrites the content file and the page in your browser refreshes by itself.
+No restart.
+
+On the live site the deploy webhook does this for you: Publish → your host
+rebuilds → the page is live in a minute or two. Without the webhook, published
+content waits for your next deploy. That is the one step still to do.
+
+### Drafts never reach the site
+
+Sanity keeps an unpublished edit as a separate draft document. Only published
+documents are fetched, so a half-written roundtable stays private until you
+press Publish, even though the dataset itself is public on the free plan.
 
 ## 2. Silicon Voices from YouTube (10 minutes, once)
 
@@ -85,20 +204,42 @@ one has to touch the code.
 
 The key is used on the build machine only. It never reaches the browser.
 
-### Get the playlist ID
+### Point it at the videos
 
-Open the playlist on YouTube. The address ends `?list=PLxxxxxxxxxxxx`. The
-playlist ID is the `PL...` part.
+`YOUTUBE_PLAYLIST_ID` takes whichever of these is easiest to lay hands on:
 
-Make the playlist **Public** or **Unlisted**. A private playlist returns nothing
-to the API.
+| What you paste | What happens |
+|---|---|
+| `https://www.youtube.com/@TechnophilesIndia/videos` | resolves to the channel's uploads |
+| `@TechnophilesIndia` | same |
+| `https://www.youtube.com/playlist?list=PL…` | uses that playlist |
+| `PL…` or `UU…` | used as-is |
+
+The build logs what it resolved to, so you can see which it picked:
+
+```
+  YouTube   resolved @TechnophilesIndia to playlist UUFV8MHcIJB_4KnuFAaB5D5w
+  YouTube   45 videos in the playlist
+```
+
+A channel address pulls **every public video on the channel**. That is right
+while the channel is Silicon Voices and nothing else. The day you post
+something that is not an episode, make a real playlist for the episodes and
+paste its link here instead.
+
+A specific playlist must be **Public** or **Unlisted**. A private one returns
+nothing to the API.
 
 ### Set the variables
 
 ```
 YOUTUBE_API_KEY     = AIza...
-YOUTUBE_PLAYLIST_ID = PL...
+YOUTUBE_PLAYLIST_ID = https://www.youtube.com/@TechnophilesIndia/videos
 ```
+
+Restrict the key to **YouTube Data API v3** in Google Cloud Console →
+Credentials → your key → API restrictions. An unrestricted key can be used
+against any Google API you have enabled, by anyone who finds it.
 
 ### Guest names
 
@@ -137,9 +278,12 @@ The form is in five tabs, in the order the page reads:
 - **Images** — banner, card image, photo gallery
 - **Extras** — highlights, event website, YouTube video, feature on homepage
 
-Then **Publish**. The page appears at `/events/<web address>` after the rebuild,
-and takes its place on the events listing, the matching topic pages, the
-sitemap and the calendar feed automatically.
+Then **Publish**. After the rebuild the page is at `/roundtables/<web address>`
+and a card for it appears on **What We Do → CXO Roundtables**, newest first.
+
+**Roundtables are not events.** They are closed-door and invitation-only, so
+they stay off `/events`, off the topic pages and out of the calendar feed. A
+conference belongs in `src/data/events.js`; a roundtable belongs here.
 
 Two things worth knowing:
 
@@ -213,6 +357,7 @@ Fetching live content
 | `HTTP 403` from YouTube | The API key is restricted to the wrong API, or the key is wrong |
 | `HTTP 404` from YouTube | Wrong playlist ID, or the playlist is private |
 | Content published but the site is unchanged | The deploy webhook is missing. See step 1 |
+| `/admin` loads but spins, or the console says CORS | Your domain is not on the CORS list. Re-run `npm run setup:cms`, or add it by hand under Manage → API → CORS origins with **Allow credentials** ticked |
 
 ---
 
@@ -225,6 +370,8 @@ Fetching live content
 | `vite.admin.config.js` | Builds the Studio on its own, into `dist/admin` |
 | `scripts/fetch-content.mjs` | Pulls Sanity and YouTube into the build |
 | `scripts/build-admin.mjs` | Builds the Studio, and only when a project is configured |
+| `scripts/setup-cms.mjs` | `npm run setup:cms` — project, dataset, CORS, webhook, .env.local |
+| `scripts/seed-cms.mjs`, `seed-data.ndjson` | `npm run seed:cms` — the 18 existing roundtables |
 | `src/data/remote.js` | Turns what was fetched into the shapes the pages use |
 | `src/data/_remote.json` | Generated every build. Do not edit, do not commit |
 | `src/components/portable.jsx` | Renders the blog body |

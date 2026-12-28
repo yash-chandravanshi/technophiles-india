@@ -17,9 +17,9 @@ export default {
   icon: CalendarClock,
   groups: [
     { name: 'basics', title: 'The basics', default: true },
+    { name: 'images', title: 'Images' },
     { name: 'when', title: 'When & where' },
     { name: 'people', title: 'Speakers & partners' },
-    { name: 'images', title: 'Images' },
     { name: 'extras', title: 'Extras' },
   ],
 
@@ -177,8 +177,12 @@ export default {
       type: 'image',
       group: 'images',
       options: { hotspot: true },
-      description: 'The wide image across the top of the page. Landscape, at least 1600px wide.',
+      description:
+        'The wide image across the top of the page. Landscape, at least 1600px wide. ' +
+        'Drag a file in, or click to browse.',
       fields: [{ name: 'alt', title: 'Describe this image', type: 'string' }],
+      validation: (R) =>
+        R.custom((v) => (v ? true : 'No banner yet. The page will use a plain header until you add one.')).warning(),
     },
     {
       name: 'image',
@@ -186,7 +190,9 @@ export default {
       type: 'image',
       group: 'images',
       options: { hotspot: true },
-      description: 'Used on the events listing and when the page is shared. Roughly 4:3. Falls back to the banner if empty.',
+      description:
+        'The picture on the card in listings, and the one shown when the page is shared on ' +
+        'LinkedIn or WhatsApp. Roughly 4:3. Leave empty and the banner is used instead.',
       fields: [{ name: 'alt', title: 'Describe this image', type: 'string' }],
     },
     {

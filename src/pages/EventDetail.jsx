@@ -1,5 +1,5 @@
 import { CalendarDays, Clock, MapPin, Users, ArrowUpRight } from 'lucide-react'
-import { getEvent, SERIES, relatedEvents, nextInSeries } from '../data/events'
+import { getEntry, SERIES, relatedEvents, nextInSeries, eventPath } from '../data/events'
 import { MEDIA, PARTNERS } from '../data/content'
 
 const norm = (n) => n.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -12,6 +12,9 @@ import { RegistrationForm } from '../components/forms'
 import { YouTube } from '../components/media'
 import { googleEventUrl, downloadIcs } from '../lib/calendar'
 import { useEffect, useState } from 'react'
+import { useLiveContent, stillWaiting } from '../lib/useLive'
+import { PagePending } from '../components/pending'
+import NotFound from './NotFound'
 
 function Block({ id, title, children, className }) {
   return (
@@ -30,8 +33,21 @@ function lastCellSpan(n) {
   return cx(mobile, desktop)
 }
 
+/*
+ * Resolves the slug before rendering anything.
+ *
+ * A roundtable published since the last build is not in getEntry, so the page
+ * asks Sanity as well. A 404 is only correct once that answer is in: until
+ * then the slug is simply unknown, not absent.
+ */
 export default function EventDetail({ params, meta }) {
-  const e = getEvent(params.slug)
+  const live = useLiveContent()
+  const e = getEntry(params.slug) || (live.roundtables || []).find((x) => x.slug === params.slug)
+  if (!e) return stillWaiting(live) ? <PagePending /> : <NotFound meta={meta} />
+  return <EntryPage e={e} meta={meta} />
+}
+
+function EntryPage({ e, meta }) {
   const s = SERIES[e.series]
   const upcoming = isUpcoming(e)
   const invite = e.kind === 'roundtable'
@@ -64,7 +80,7 @@ export default function EventDetail({ params, meta }) {
                 {upcoming ? (
                   <Button variant={tone.dark ? 'light' : 'primary'} onClick={() => scrollToId('register')}>{invite ? 'Request an invitation' : 'Register now'}</Button>
                 ) : next ? (
-                  <Button variant={tone.dark ? 'light' : 'primary'} to={`/events/${next.slug}`}>See the next edition: {next.title}</Button>
+                  <Button variant={tone.dark ? 'light' : 'primary'} to={eventPath(next)}>See the next edition: {next.title}</Button>
                 ) : (
                   <Button variant={tone.dark ? 'light' : 'primary'} to="/events">See upcoming events</Button>
                 )}
@@ -229,7 +245,7 @@ export default function EventDetail({ params, meta }) {
                 <Eyebrow>Past event</Eyebrow>
                 <p className="mt-3 text-lg text-ink">This edition took place on {formatDate(e.start, e.end, { long: true })}.</p>
                 {next ? (
-                  <Button to={`/events/${next.slug}`} className="mt-6 w-full">Next: {next.title}</Button>
+                  <Button to={eventPath(next)} className="mt-6 w-full">Next: {next.title}</Button>
                 ) : (
                   <Button to="/events" className="mt-6 w-full">See upcoming events</Button>
                 )}

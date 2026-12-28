@@ -17,7 +17,15 @@ export const SOURCES = list(remote.sources)
  * Roundtables → the same object shape as an entry in EVENTS
  * ---------------------------------------------------------------- */
 
-export const REMOTE_EVENTS = list(remote.roundtables)
+/**
+ * Sanity rows -> the shape an EVENTS entry has.
+ *
+ * Exported because src/lib/useLive.js runs it on rows fetched in the browser.
+ * Build-time and live content therefore come out identical; a page cannot tell
+ * which one it was handed.
+ */
+export const shapeRoundtables = (rows) =>
+  list(rows)
   .filter((r) => r.slug && r.title && r.start)
   .map((r) => ({
     slug: r.slug,
@@ -48,17 +56,23 @@ export const REMOTE_EVENTS = list(remote.roundtables)
     fromCms: true,
   }))
 
+export const REMOTE_EVENTS = shapeRoundtables(remote.roundtables)
+
 /** Partner logos uploaded in the Studio, so the event page can show them. */
-export const REMOTE_PARTNERS = list(remote.roundtables)
+export const shapePartners = (rows) =>
+  list(rows)
   .flatMap((r) => list(r.partners))
   .filter((p) => p?.name && p?.logo)
   .map((p) => ({ name: p.name, logo: p.logo }))
+
+export const REMOTE_PARTNERS = shapePartners(remote.roundtables)
 
 /* ---------------------------------------------------------------- *
  * Blog posts
  * ---------------------------------------------------------------- */
 
-export const REMOTE_POSTS = list(remote.posts)
+export const shapePosts = (rows) =>
+  list(rows)
   .filter((p) => p.slug && p.title && Array.isArray(p.body))
   .map((p) => ({
     slug: p.slug,
@@ -72,18 +86,29 @@ export const REMOTE_POSTS = list(remote.posts)
     body: p.body,
   }))
 
+export const REMOTE_POSTS = shapePosts(remote.posts)
+
 /* ---------------------------------------------------------------- *
  * Silicon Voices — YouTube supplies the video, the Studio the guest
  * ---------------------------------------------------------------- */
+
+/* "Ravi Kumar | Head of Platform | Silicon Voices" reads as
+   "Ravi Kumar | Head of Platform" on a page already titled Silicon Voices. */
+const trimShowName = (t) =>
+  String(t || '')
+    .replace(/\s*[|\-–—]\s*Silicon Voices\s*$/i, '')
+    .trim()
 
 export const REMOTE_EPISODES = list(remote.episodes)
   .filter((e) => e.id)
   .map((e) => ({
     id: e.id,
-    title: e.title || '',
+    title: trimShowName(e.title),
     guest: e.guest || '',
     role: e.role || '',
-    topic: e.topic || 'leadership',
+    /* No made-up topic. Without one the episode is still in "All episodes",
+       it just does not claim to be about something nobody chose. */
+    topic: e.topic || '',
     description: e.description || '',
     thumb: e.thumb || null,
     publishedAt: e.publishedAt || null,

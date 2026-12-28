@@ -132,7 +132,7 @@ export default function About({ meta }) {
             {STATS.map((s) => (
               <div key={s.label} className="reveal flex flex-col">
                 <dt className="order-2 mt-2 inline-flex items-center gap-2 text-sm text-white/80"><Icon name={s.icon} className="size-4 text-volt" />{s.label}</dt>
-                <dd className="condensed order-1 text-6xl font-semibold leading-none text-white tabular-nums sm:text-7xl">{s.value}<span className="text-volt">{s.suffix}</span></dd>
+                <dd className="condensed order-1 text-5xl font-semibold leading-none text-white tabular-nums min-[375px]:text-6xl sm:text-7xl">{s.value}<span className="text-volt">{s.suffix}</span></dd>
               </div>
             ))}
           </dl>

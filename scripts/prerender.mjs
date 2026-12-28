@@ -28,6 +28,29 @@ for (const p of paths) {
 }
 fs.writeFileSync(path.join(dist, '404.html'), page('/404'))
 
+/*
+ * Shells for pages published since this build.
+ *
+ * A roundtable created in /admin has no file here, so the host would answer
+ * 404 before any JavaScript ran. The rewrites in vercel.json and
+ * public/_redirects send those URLs here instead; the browser then reads the
+ * real slug from the address bar, asks Sanity, and renders the page (or a
+ * genuine 404 if there is nothing). The probe slug is one no document has, so
+ * the shell renders in its loading state.
+ *
+ * noindex: a crawler must not file the shell itself as a page. Real
+ * roundtables are prerendered above and indexable; this is scaffolding.
+ */
+const NOINDEX = '<meta name="robots" content="noindex">'
+for (const [dir, probe] of [
+  ['roundtables', '/roundtables/pending-shell'],
+  ['blog', '/blog/pending-shell'],
+]) {
+  const file = path.join(dist, dir, '_fallback.html')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, page(probe).replace('</head>', `${NOINDEX}</head>`))
+}
+
 const priority = (p) => (p === '/' ? '1.0' : /^\/(events|event-calendar-2027|devops-events|cio-events|ciso-events|ai-events|gcc-events)$/.test(p) ? '0.9' : p.startsWith('/events/') ? '0.8' : '0.7')
 const urls = paths
   .filter((p) => !['/privacy', '/terms'].includes(p))
@@ -71,4 +94,4 @@ for (const f of feeds) {
   fs.mkdirSync(path.dirname(file), { recursive: true })
   fs.writeFileSync(file, f.content)
 }
-console.log(`Prerendered ${paths.length} pages + 404, sitemap.xml, robots.txt, llms.txt, ${feeds.length} calendar feeds`)
+console.log(`Prerendered ${paths.length} pages + 404 + 2 live shells, sitemap.xml, robots.txt, llms.txt, ${feeds.length} calendar feeds`)

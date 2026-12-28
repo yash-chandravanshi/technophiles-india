@@ -1,5 +1,15 @@
 # Going live on Netlify
 
+> **On Vercel instead?** The repo carries `vercel.json`, so the build command,
+> the `/admin` rewrites and the headers are already right. Everything below
+> still applies except the Netlify-specific clicking: set the same five
+> environment variables under Settings → Environment Variables, and use the
+> project's **stable** domain (`<project>.vercel.app`) for the Sanity CORS
+> origin — not the per-deployment URL, which changes on every push. For
+> rebuild-on-publish, Vercel's equivalent of a build hook is Settings → Git →
+> Deploy Hooks.
+
+
 Everything below is once-only. After it, publishing in `/admin` is the whole
 workflow — write, hit Publish, the site rebuilds itself.
 
@@ -19,6 +29,33 @@ has nothing to do with the deployed site.
 What `/admin` *does* need, once, is for Sanity to accept browser requests from
 your domain. That is step 4. Skip it and `/admin` loads but shows
 "Connect this Studio to your project" instead of a login.
+
+---
+
+## How content reaches the site
+
+Two paths, and the site uses both.
+
+**Instantly, in the browser.** Every page ships as prerendered HTML, then asks
+Sanity what exists now and fills in anything newer. A roundtable or post
+published a minute ago shows up on the next page load, with no rebuild. Its own
+page works too: `vercel.json` rewrites a `/roundtables/<slug>` that was not
+built to `roundtables/_fallback.html`, a shell that reads the slug from the
+address bar and renders it.
+
+One request per page load, to Sanity's API CDN, shared by every component on
+the page. If Sanity is unreachable or over quota the request fails silently and
+the page keeps the content it was built with. The site is never broken by this,
+only occasionally a build behind.
+
+**Properly, at the next build.** The live path leaves the prerendered HTML and
+the sitemap unchanged, so a crawler would not see the new page. The webhook in
+step 6 fixes that: publishing also triggers a rebuild, and a minute later the
+page is static and indexed like every other.
+
+Episodes are not in the live path. Their titles and thumbnails come from the
+YouTube API, which needs a key, and a key in browser JavaScript is a key anyone
+can take. Silicon Voices updates on rebuild only.
 
 ---
 

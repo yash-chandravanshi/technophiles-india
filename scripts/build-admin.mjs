@@ -7,9 +7,10 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { entry, ROOT as root } from './lib/run.mjs'
+import { loadEnv } from './lib/env.mjs'
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
+loadEnv()
 const projectId = process.env.VITE_SANITY_PROJECT_ID || process.env.SANITY_PROJECT_ID
 
 if (!projectId) {
@@ -22,7 +23,13 @@ process.env.VITE_SANITY_PROJECT_ID = projectId
 process.env.VITE_SANITY_DATASET = process.env.VITE_SANITY_DATASET || process.env.SANITY_DATASET || 'production'
 
 console.log('Admin     building Sanity Studio into dist/admin')
-execFileSync('npx', ['vite', 'build', '--config', 'vite.admin.config.js'], { cwd: root, stdio: 'inherit' })
+/* node's own binary, not npx: npx.cmd cannot be spawned directly on Windows. */
+const vite = entry('vite')
+if (!vite) {
+  console.log('Admin     vite is not installed. Run: npm install\n')
+  process.exit(0)
+}
+execFileSync(process.execPath, [vite, 'build', '--config', 'vite.admin.config.js'], { cwd: root, stdio: 'inherit' })
 
 /*
  * Keep /admin out of search results three ways: a robots rule, a noindex tag in
