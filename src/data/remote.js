@@ -53,6 +53,9 @@ export const shapeRoundtables = (rows) =>
     speakers: list(r.speakers)
       .filter((s) => s?.name)
       .map((s) => ({ name: s.name, role: s.role || '', photo: s.photo || null })),
+    agenda: list(r.agenda)
+      .filter((a) => a?.item)
+      .map((a) => ({ time: a.time || '', item: a.item, detail: a.detail || '' })),
     fromCms: true,
   }))
 
@@ -84,6 +87,20 @@ export const shapePosts = (rows) =>
     coverAlt: p.coverAlt || '',
     author: p.author?.name ? { name: p.author.name, role: p.author.role || '', photo: p.author.photo || null } : null,
     body: p.body,
+    gallery: list(p.gallery)
+      .filter((g) => g?.url)
+      .map((g) => ({ url: g.url, alt: g.alt || '', caption: g.caption || '' })),
+    faq: list(p.faq)
+      .filter((f) => f?.question && f?.answer)
+      .map((f) => ({ question: f.question, answer: f.answer })),
+    /* Every SEO field is optional and falls back to the real content, so a
+       post written without opening that tab still has a correct title, a
+       description and a canonical URL. */
+    metaTitle: p.metaTitle || '',
+    metaDescription: p.metaDescription || '',
+    keywords: list(p.keywords).filter(Boolean),
+    canonicalUrl: p.canonicalUrl || '',
+    noindex: p.noindex === true,
   }))
 
 export const REMOTE_POSTS = shapePosts(remote.posts)

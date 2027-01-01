@@ -42,3 +42,13 @@ export const year = (iso) => Number(iso.slice(0, 4))
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 /** "Fri" — computed in UTC so prerendered and hydrated output always match. */
 export const weekday = (iso) => DAYS[new Date(`${iso}T00:00:00Z`).getUTCDay()]
+
+/** "Priya Raghavan" -> "PR". Used where a person has no photo. */
+export const initials = (name) =>
+  String(name || '')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0] || '')
+    .join('')
+    .toUpperCase()

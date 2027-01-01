@@ -28,6 +28,14 @@ function Span({ block, span }) {
       node = <strong key={mark} className="font-semibold text-ink">{node}</strong>
     } else if (mark === 'em') {
       node = <em key={mark}>{node}</em>
+    } else if (mark === 'underline') {
+      node = <span key={mark} className="underline underline-offset-4">{node}</span>
+    } else if (mark === 'code') {
+      node = (
+        <code key={mark} className="rounded bg-surface px-1.5 py-0.5 font-mono text-[0.9em] text-ink">
+          {node}
+        </code>
+      )
     }
   }
   return <>{node}</>
@@ -79,6 +87,8 @@ function Block({ block, lead }) {
       )
     case 'h3':
       return <h3 className="mt-10 text-2xl text-ink"><Line block={block} /></h3>
+    case 'h4':
+      return <h4 className="mt-8 text-xl font-medium text-ink"><Line block={block} /></h4>
     case 'blockquote':
       return (
         <blockquote className="my-10 border-l-2 border-cobalt pl-6 font-display text-2xl text-ink lg:text-3xl">

@@ -306,9 +306,14 @@ export function getMeta(path) {
         crumbs.push({ name: 'Blog', path: '/blog' })
         break
       }
-      meta.title = t(post.title)
-      meta.description = post.excerpt || meta.description
+      /* Each falls back to the real content, so a post written without
+         touching the Search & sharing tab is still correct. */
+      meta.title = t(post.metaTitle || post.title)
+      meta.description = post.metaDescription || post.excerpt || meta.description
       if (post.cover) meta.image = post.cover
+      if (post.canonicalUrl) meta.canonical = post.canonicalUrl
+      if (post.noindex) meta.noindex = true
+      if (post.keywords?.length) meta.keywords = post.keywords
       meta.type = 'article'
       crumbs.push({ name: 'Blog', path: '/blog' }, { name: post.title, path })
       meta.ld = [
@@ -328,6 +333,17 @@ export function getMeta(path) {
           mainEntityOfPage: { '@type': 'WebPage', '@id': abs(`/blog/${post.slug}`) },
         },
       ]
+      if (post.faq?.length) {
+        meta.ld.push({
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: post.faq.map((f) => ({
+            '@type': 'Question',
+            name: f.question,
+            acceptedAnswer: { '@type': 'Answer', text: f.answer },
+          })),
+        })
+      }
       break
     }
     case 'contact':
@@ -366,7 +382,12 @@ export function renderHead(meta) {
   const tags = [
     `<title>${esc(meta.title)}</title>`,
     `<meta name="description" content="${esc(meta.description)}" />`,
-    meta.noindex ? '<meta name="robots" content="noindex" />' : `<link rel="canonical" href="${url}" />`,
+    /* A canonical set on the post wins: it says this text was first published
+       elsewhere, so the two copies do not compete in search. */
+    meta.noindex
+      ? '<meta name="robots" content="noindex" />'
+      : `<link rel="canonical" href="${esc(meta.canonical || url)}" />`,
+    meta.keywords?.length ? `<meta name="keywords" content="${esc(meta.keywords.join(', '))}" />` : '',
     `<meta property="og:site_name" content="${SITE.name}" />`,
     `<meta property="og:type" content="${meta.type === 'article' ? 'article' : 'website'}" />`,
     `<meta property="og:title" content="${esc(meta.title)}" />`,

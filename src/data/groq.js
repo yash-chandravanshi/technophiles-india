@@ -14,6 +14,7 @@
 export const ROUNDTABLES = `*[_type == "roundtable" && defined(slug.current) && !(_id in path("drafts.**"))]{
     "slug": slug.current, title, kind, summary, audience, topics,
     start, end, city, venue, site, video, featured, highlights,
+    agenda[]{time, item, detail},
     "speakers": speakers[]{name, role, "photo": photo.asset->url},
     "partners": partners[]{name, "logo": logo.asset->url},
     "hero": hero.asset->url, "heroAlt": hero.alt,
@@ -24,6 +25,9 @@ export const ROUNDTABLES = `*[_type == "roundtable" && defined(slug.current) && 
 export const POSTS = `*[_type == "post" && defined(slug.current) && defined(body) && publishedAt <= now() && !(_id in path("drafts.**"))]{
     "slug": slug.current, title, excerpt, publishedAt, topics,
     "cover": cover.asset->url, "coverAlt": cover.alt,
+    "gallery": gallery[]{"url": asset->url, alt, caption},
+    faq[]{question, answer},
+    metaTitle, metaDescription, keywords, canonicalUrl, noindex,
     author{name, role, "photo": photo.asset->url},
     body[]{
       ...,

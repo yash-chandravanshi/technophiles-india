@@ -125,6 +125,42 @@ export default {
       group: 'when',
       description: 'Leave empty and the page says "venue to be announced".',
     },
+    {
+      name: 'agenda',
+      title: 'Agenda',
+      type: 'array',
+      group: 'when',
+      description:
+        'The running order. Leave it empty and the page shows the indicative format for this series instead, marked as indicative.',
+      of: [
+        {
+          type: 'object',
+          name: 'slot',
+          fields: [
+            {
+              name: 'time',
+              title: 'Time',
+              type: 'string',
+              description: 'Such as 18:30, or "Evening". Leave blank for an item with no fixed time.',
+            },
+            {
+              name: 'item',
+              title: 'What happens',
+              type: 'string',
+              validation: (R) => R.required(),
+            },
+            {
+              name: 'detail',
+              title: 'Detail',
+              type: 'text',
+              rows: 2,
+              description: 'Optional: who is speaking, the panel line-up, anything worth adding.',
+            },
+          ],
+          preview: { select: { title: 'item', subtitle: 'time' } },
+        },
+      ],
+    },
 
     /* ---------------- people ---------------- */
     {

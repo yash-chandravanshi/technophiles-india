@@ -66,6 +66,52 @@ export default function BlogPost({ params, meta }) {
         </div>
       </article>
 
+      {post.gallery?.length > 0 && (
+        <section aria-labelledby="gallery-title" className="pb-16 lg:pb-20">
+          <div className="wrap">
+            <h2 id="gallery-title" className="text-2xl text-ink">
+              Gallery
+            </h2>
+            <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {post.gallery.map((g) => (
+                <li key={g.url}>
+                  <figure className="reveal">
+                    <img
+                      src={g.url}
+                      alt={g.alt}
+                      loading="lazy"
+                      decoding="async"
+                      className="aspect-[4/3] w-full rounded-xl bg-surface object-cover"
+                    />
+                    {g.caption && <figcaption className="eyebrow mt-2 text-muted">{g.caption}</figcaption>}
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* Also published as FAQPage structured data (see seo.js), which is what
+          lets these answers show directly in Google results. */}
+      {post.faq?.length > 0 && (
+        <section aria-labelledby="faq-title" className="pb-16 lg:pb-20">
+          <div className="wrap">
+            <h2 id="faq-title" className="text-2xl text-ink">
+              Frequently asked questions
+            </h2>
+            <dl className="mt-6 max-w-[65ch] border-t border-line">
+              {post.faq.map((f) => (
+                <div key={f.question} className="border-b border-line py-6">
+                  <dt className="font-display text-xl text-ink">{f.question}</dt>
+                  <dd className="mt-2 whitespace-pre-line text-muted">{f.answer}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+      )}
+
       {/* Byline card: who wrote it, and a way back into the programme. */}
       <section aria-label="About the author" className="pb-20 lg:pb-28">
         <div className="wrap">

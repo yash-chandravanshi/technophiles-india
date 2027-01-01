@@ -16,6 +16,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { loadEnv, ROOT as root } from './lib/env.mjs'
+import { EPISODES, POSTS, ROUNDTABLES } from '../src/data/groq.js'
 
 /* Vite reads .env files for the browser bundle; this script is plain Node and
    has to read them itself, or it reports "not configured" with the answer
@@ -57,29 +58,15 @@ async function getJSON(url, what) {
  * the path() filter a draft would be fetched and put on the live site the next
  * time it built. Publish is what should make something public, nothing else.
  */
-const GROQ = {
-  roundtables: `*[_type == "roundtable" && defined(slug.current) && !(_id in path("drafts.**"))]{
-    "slug": slug.current, title, kind, summary, audience, topics,
-    start, end, city, venue, site, video, featured, highlights,
-    "speakers": speakers[]{name, role, "photo": photo.asset->url},
-    "partners": partners[]{name, "logo": logo.asset->url},
-    "hero": hero.asset->url, "heroAlt": hero.alt,
-    "image": image.asset->url, "imageAlt": image.alt,
-    "gallery": gallery[]{"url": asset->url, alt}
-  } | order(start desc)`,
-
-  posts: `*[_type == "post" && defined(slug.current) && defined(body) && publishedAt <= now() && !(_id in path("drafts.**"))]{
-    "slug": slug.current, title, excerpt, publishedAt, topics,
-    "cover": cover.asset->url, "coverAlt": cover.alt,
-    author{name, role, "photo": photo.asset->url},
-    body[]{
-      ...,
-      _type == "image" => { "url": asset->url, alt, caption }
-    }
-  } | order(publishedAt desc)`,
-
-  episodes: `*[_type == "episode" && defined(videoId) && !(_id in path("drafts.**"))]{ videoId, guest, role, topic, titleOverride, hidden }`,
-}
+/*
+ * The queries live in src/data/groq.js, shared with the browser.
+ *
+ * They used to be duplicated here, and the two copies drifted: a field added
+ * for the live page was missing at build time, so the same roundtable looked
+ * different depending on whether the page had been rebuilt. One definition
+ * makes that impossible.
+ */
+const GROQ = { roundtables: ROUNDTABLES, posts: POSTS, episodes: EPISODES }
 
 async function fromSanity() {
   if (!SANITY_PROJECT) {

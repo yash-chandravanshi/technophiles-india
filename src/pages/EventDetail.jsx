@@ -4,7 +4,7 @@ import { MEDIA, PARTNERS } from '../data/content'
 
 const norm = (n) => n.toLowerCase().replace(/[^a-z0-9]/g, '')
 const logoFor = (name) => PARTNERS.find((p) => p.logo && (norm(p.name) === norm(name) || norm(p.name).startsWith(norm(name)) || norm(name).startsWith(norm(p.name))))?.logo
-import { formatDate, isUpcoming, daysUntil, dateBlock, weekday } from '../lib/format'
+import { dateBlock, daysUntil, formatDate, initials, isUpcoming, weekday } from '../lib/format'
 import { Link, scrollToId } from '../lib/router'
 import { Breadcrumbs, Eyebrow, Photo, Button, PlaceholderNote, cx } from '../components/ui'
 import { EventCard, Pass, formatLabel, bannerTone } from '../components/events'
@@ -49,6 +49,8 @@ export default function EventDetail({ params, meta }) {
 
 function EntryPage({ e, meta }) {
   const s = SERIES[e.series]
+  /* Events defined in the repo predate the agenda field. */
+  const agenda = e.agenda || []
   const upcoming = isUpcoming(e)
   const invite = e.kind === 'roundtable'
   const next = !upcoming && nextInSeries(e)
@@ -127,7 +129,19 @@ function EntryPage({ e, meta }) {
           )}
 
           <Block id="agenda" title="Agenda">
-            {upcoming ? (
+            {agenda.length > 0 ? (
+              <ol className="border-t border-line">
+                {agenda.map((row, i) => (
+                  <li key={i} className="grid gap-x-6 gap-y-1 border-b border-line py-4 sm:grid-cols-[8rem_1fr]">
+                    <span className="eyebrow pt-1 text-muted tabular-nums">{row.time || '\u00a0'}</span>
+                    <div className="min-w-0">
+                      <p className="text-ink">{row.item}</p>
+                      {row.detail && <p className="mt-1 text-sm text-muted">{row.detail}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : upcoming ? (
               <>
                 <p className="text-muted">The full agenda will be published closer to the date. Here is the indicative format for {s.name}:</p>
                 <ol className="mt-6 divide-y divide-line border-y border-line">
@@ -150,7 +164,15 @@ function EntryPage({ e, meta }) {
               <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 xl:grid-cols-4">
                 {e.speakers.map((sp) => (
                   <li key={sp.name}>
-                    <img src={sp.photo} alt={sp.name} width="280" height="280" loading="lazy" decoding="async" className="aspect-square w-full rounded-xl bg-surface object-cover" />
+                    {/* A speaker added without a photo is normal. Without this
+                        the img rendered with no src: a broken picture icon. */}
+                    {sp.photo ? (
+                      <img src={sp.photo} alt={sp.name} width="280" height="280" loading="lazy" decoding="async" className="aspect-square w-full rounded-xl bg-surface object-cover" />
+                    ) : (
+                      <div aria-hidden="true" className="condensed grid aspect-square w-full place-items-center rounded-xl border border-line bg-surface text-3xl font-semibold text-muted">
+                        {initials(sp.name)}
+                      </div>
+                    )}
                     <p className="mt-3 text-sm font-medium text-ink">{sp.name}</p>
                     {sp.role && <p className="text-xs text-muted">{sp.role}</p>}
                   </li>
