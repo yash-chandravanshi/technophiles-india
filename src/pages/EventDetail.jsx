@@ -3,7 +3,11 @@ import { getEntry, SERIES, relatedEvents, nextInSeries, eventPath } from '../dat
 import { MEDIA, PARTNERS } from '../data/content'
 
 const norm = (n) => n.toLowerCase().replace(/[^a-z0-9]/g, '')
-const logoFor = (name) => PARTNERS.find((p) => p.logo && (norm(p.name) === norm(name) || norm(p.name).startsWith(norm(name)) || norm(name).startsWith(norm(p.name))))?.logo
+/* The event's own logos win; the site-wide registry is the fallback for events
+   defined in the repo, which carry partner names only. */
+const logoFor = (name, e) =>
+  e?.partnerLogos?.[name] ||
+  PARTNERS.find((p) => p.logo && (norm(p.name) === norm(name) || norm(p.name).startsWith(norm(name)) || norm(name).startsWith(norm(p.name))))?.logo
 import { dateBlock, daysUntil, formatDate, initials, isUpcoming, weekday } from '../lib/format'
 import { Link, scrollToId } from '../lib/router'
 import { Breadcrumbs, Eyebrow, Photo, Button, PlaceholderNote, cx } from '../components/ui'
@@ -187,11 +191,14 @@ function EntryPage({ e, meta }) {
           ) : null}
 
           <Block id="partners" title="Partners">
-            {e.partners.length && !invite ? (
+            {/* Roundtables are invitation-only, which used to hide this block
+                entirely. Partners still sponsor them, and their logos belong
+                on the page. */}
+            {e.partners.length > 0 ? (
               <ul className={cx('grid gap-px overflow-hidden rounded-xl border border-line bg-line', e.partners.length === 1 ? 'max-w-xs' : 'grid-cols-2', e.partners.length > 2 && 'sm:grid-cols-3')}>
                 {e.partners.map((p, i) => (
-                  <li key={p} className={cx('grid h-20 place-items-center px-4 text-center text-sm font-medium text-muted', logoFor(p) ? 'bg-white' : 'bg-raised', i === e.partners.length - 1 && lastCellSpan(e.partners.length))}>
-                    {logoFor(p) ? <img src={logoFor(p)} alt={p} loading="lazy" decoding="async" className="max-h-10 w-auto max-w-[78%] object-contain" /> : p}
+                  <li key={p} className={cx('grid h-20 place-items-center px-4 text-center text-sm font-medium text-muted', logoFor(p, e) ? 'bg-white' : 'bg-raised', i === e.partners.length - 1 && lastCellSpan(e.partners.length))}>
+                    {logoFor(p, e) ? <img src={logoFor(p, e)} alt={p} loading="lazy" decoding="async" className="max-h-10 w-auto max-w-[78%] object-contain" /> : p}
                   </li>
                 ))}
               </ul>

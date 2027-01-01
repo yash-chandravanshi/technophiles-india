@@ -44,6 +44,14 @@ export const shapeRoundtables = (rows) =>
     coverage: [],
     // partners render as names; a logo uploaded alongside is registered below
     partners: list(r.partners).map((p) => p?.name).filter(Boolean),
+    /* The logo also travels with the event. The global registry below is built
+       at build time, so a roundtable published since then would find nothing
+       in it and show its partners as plain text. */
+    partnerLogos: Object.fromEntries(
+      list(r.partners)
+        .filter((p) => p?.name && p?.logo)
+        .map((p) => [p.name, p.logo]),
+    ),
     site: r.site || null,
     video: r.video || null,
     image: r.image || r.hero || null,
