@@ -33,13 +33,13 @@ let inFlight = null
 
 /**
  * Fetches once per page load and hands the same promise to every caller.
- * Resolves to {roundtables, posts}, or to nulls when anything goes wrong —
+ * Resolves to {roundtables, posts, blogSettings}, or to nulls when anything goes wrong —
  * callers tell "nothing published" (empty arrays) from "could not ask" (null).
  */
 export function fetchLive() {
   if (inFlight) return inFlight
   if (!configured || typeof fetch !== 'function') {
-    inFlight = Promise.resolve({ roundtables: null, posts: null })
+    inFlight = Promise.resolve({ roundtables: null, posts: null, blogSettings: undefined })
     return inFlight
   }
 
@@ -52,17 +52,20 @@ export function fetchLive() {
     const timer = setTimeout(() => stop.abort(), TIMEOUT_MS)
     try {
       const res = await fetch(url, { signal: stop.signal, headers: { Accept: 'application/json' } })
-      if (!res.ok) return { roundtables: null, posts: null }
+      if (!res.ok) return { roundtables: null, posts: null, blogSettings: undefined }
       const body = await res.json()
       const out = body && body.result
-      if (!out) return { roundtables: null, posts: null }
+      if (!out) return { roundtables: null, posts: null, blogSettings: undefined }
       return {
         roundtables: Array.isArray(out.roundtables) ? out.roundtables : null,
         posts: Array.isArray(out.posts) ? out.posts : null,
+        /* A single object, or null when nobody has written the banner yet —
+           which is a real answer, not a missing one. */
+        blogSettings: out.blogSettings ?? null,
       }
     } catch {
       // Offline, aborted, blocked, malformed — all the same to the page.
-      return { roundtables: null, posts: null }
+      return { roundtables: null, posts: null, blogSettings: undefined }
     } finally {
       clearTimeout(timer)
     }

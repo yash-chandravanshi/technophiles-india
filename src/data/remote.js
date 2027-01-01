@@ -82,18 +82,41 @@ export const REMOTE_PARTNERS = shapePartners(remote.roundtables)
  * Blog posts
  * ---------------------------------------------------------------- */
 
+/*
+ * The first words of a rich-text field, for the places that need a plain
+ * sentence: the blog listing, the Google description, the share card.
+ */
+const leadText = (blocks, max = 300) => {
+  const words = list(blocks)
+    .filter((b) => b?._type === 'block' && b.style === 'normal')
+    .map((b) => list(b.children).map((c) => c?.text || '').join(''))
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (words.length <= max) return words
+  /* Cut on a word, not mid-syllable, and only add the ellipsis if we cut. */
+  return words.slice(0, max).replace(/\s+\S*$/, '') + '…'
+}
+
 export const shapePosts = (rows) =>
   list(rows)
   .filter((p) => p.slug && p.title && Array.isArray(p.body))
   .map((p) => ({
     slug: p.slug,
     title: p.title,
-    excerpt: p.excerpt || '',
+    /* A post written without touching Summary still has one, taken from the
+       introduction, so the listing and Google are never left blank. */
+    excerpt: p.excerpt || leadText(p.intro) || leadText(p.body),
+    tldr: p.tldr || '',
     publishedAt: p.publishedAt,
-    topics: list(p.topics),
+    updatedAt: p.updatedAt || '',
+    showToc: p.showToc !== false,
     cover: p.cover || null,
     coverAlt: p.coverAlt || '',
-    author: p.author?.name ? { name: p.author.name, role: p.author.role || '', photo: p.author.photo || null } : null,
+    author: p.author?.name
+      ? { name: p.author.name, role: p.author.role || '', bio: p.author.bio || '', photo: p.author.photo || null }
+      : null,
+    intro: Array.isArray(p.intro) && p.intro.length ? p.intro : null,
     body: p.body,
     gallery: list(p.gallery)
       .filter((g) => g?.url)
@@ -106,12 +129,31 @@ export const shapePosts = (rows) =>
        description and a canonical URL. */
     metaTitle: p.metaTitle || '',
     metaDescription: p.metaDescription || '',
+    tags: list(p.tags).filter(Boolean),
     keywords: list(p.keywords).filter(Boolean),
     canonicalUrl: p.canonicalUrl || '',
     noindex: p.noindex === true,
+    /* 'default' is the fallback for a post saved before this field existed,
+       which is also the behaviour a writer would expect. */
+    ctaMode: ['default', 'custom', 'off'].includes(p.ctaMode) ? p.ctaMode : 'default',
+    cta: shapeCta(p.cta),
   }))
 
+/** A banner is only a banner once it has something to say and somewhere to go. */
+export const shapeCta = (c) =>
+  c?.heading && c?.label && c?.url
+    ? { eyebrow: c.eyebrow || '', heading: c.heading, text: c.text || '', label: c.label, url: c.url }
+    : null
+
+/** The shared banner, or null when nobody has written one or it is switched off. */
+export const shapeBlogSettings = (row) => {
+  const r = Array.isArray(row) ? row[0] : row
+  if (!r || r.ctaEnabled === false) return { cta: null }
+  return { cta: shapeCta(r.cta) }
+}
+
 export const REMOTE_POSTS = shapePosts(remote.posts)
+export const REMOTE_BLOG_SETTINGS = shapeBlogSettings(remote.blogSettings)
 
 /* ---------------------------------------------------------------- *
  * Silicon Voices — YouTube supplies the video, the Studio the guest

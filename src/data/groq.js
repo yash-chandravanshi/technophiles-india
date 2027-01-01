@@ -22,18 +22,37 @@ export const ROUNDTABLES = `*[_type == "roundtable" && defined(slug.current) && 
     "gallery": gallery[]{"url": asset->url, alt}
   } | order(start desc)`
 
+/*
+ * Rich text, with images resolved to a URL the browser can use.
+ *
+ * The spread carries every other block through untouched, which is what lets
+ * a new block type be added to the schema and rendered without the query
+ * having to learn about it: callouts, tables and videos hold no references.
+ */
+const RICH = `{
+      ...,
+      _type == "image" => { "url": asset->url, alt, caption }
+    }`
+
 export const POSTS = `*[_type == "post" && defined(slug.current) && defined(body) && publishedAt <= now() && !(_id in path("drafts.**"))]{
-    "slug": slug.current, title, excerpt, publishedAt, topics,
+    "slug": slug.current, title, excerpt, tldr, publishedAt, updatedAt, showToc,
     "cover": cover.asset->url, "coverAlt": cover.alt,
     "gallery": gallery[]{"url": asset->url, alt, caption},
     faq[]{question, answer},
-    metaTitle, metaDescription, keywords, canonicalUrl, noindex,
-    author{name, role, "photo": photo.asset->url},
-    body[]{
-      ...,
-      _type == "image" => { "url": asset->url, alt, caption }
-    }
+    metaTitle, metaDescription, tags, keywords, canonicalUrl, noindex,
+    ctaMode, cta{eyebrow, heading, text, label, url},
+    author{name, role, bio, "photo": photo.asset->url},
+    intro[]${RICH},
+    body[]${RICH}
   } | order(publishedAt desc)`
+
+/*
+ * The shared promotional banner. A fixed document id, so there is exactly one
+ * of these however many times someone opens the editor.
+ */
+export const BLOG_SETTINGS = `*[_type == "blogSettings" && !(_id in path("drafts.**"))][0]{
+    ctaEnabled, cta{eyebrow, heading, text, label, url}
+  }`
 
 export const EPISODES = `*[_type == "episode" && defined(videoId) && !(_id in path("drafts.**"))]{ videoId, guest, role, topic, titleOverride, hidden }`
 
@@ -44,4 +63,4 @@ export const EPISODES = `*[_type == "episode" && defined(videoId) && !(_id in pa
  * YouTube API, which needs a key, and a key in browser JavaScript is a key
  * anyone can take. Episodes stay a build-time concern.
  */
-export const LIVE = `{"roundtables": ${ROUNDTABLES}, "posts": ${POSTS}}`
+export const LIVE = `{"roundtables": ${ROUNDTABLES}, "posts": ${POSTS}, "blogSettings": ${BLOG_SETTINGS}}`

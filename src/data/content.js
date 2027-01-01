@@ -1,5 +1,5 @@
 import { PARTNER_LOGOS, NEW_EPISODES, asset } from './media'
-import { REMOTE_PARTNERS, REMOTE_EPISODES, REMOTE_POSTS } from './remote'
+import { REMOTE_PARTNERS, REMOTE_EPISODES, REMOTE_POSTS, REMOTE_BLOG_SETTINGS } from './remote'
 /*
  * Site content collections (CMS-ready). Sources noted per block.
  * Anything marked `draft` is copy written for the redesign — review before launch.
@@ -349,3 +349,16 @@ export const FAQ_GENERAL = [
 /* Blog posts, written in /admin. Empty until the first one is published. */
 export const POSTS = REMOTE_POSTS
 export const getPost = (slug) => POSTS.find((p) => p.slug === slug)
+
+/* The shared promotional banner, as it stood at build time. */
+export const BLOG_SETTINGS = REMOTE_BLOG_SETTINGS
+
+/*
+ * Which banner a post shows: its own, the shared one, or none.
+ * Kept here so the page and the prerenderer can never disagree about it.
+ */
+export const ctaFor = (post, settings = BLOG_SETTINGS) => {
+  if (!post || post.ctaMode === 'off') return null
+  if (post.ctaMode === 'custom') return post.cta || null
+  return settings?.cta || null
+}

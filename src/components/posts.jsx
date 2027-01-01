@@ -8,12 +8,9 @@
  * section patterns; this is where the blog uses it.
  */
 import { ArrowRight } from 'lucide-react'
-import { TOPICS } from '../data/events'
 import { formatDate } from '../lib/format'
 import { Link } from '../lib/router'
 import { cx, Photo } from './ui'
-
-export const topicOf = (post) => (post.topics?.[0] && TOPICS[post.topics[0]]) || null
 
 /** Rounded minutes at ~220 wpm over the Portable Text body; 0 when there is no body. */
 export function readingTime(body) {
@@ -31,45 +28,23 @@ export function readingTime(body) {
   return words ? Math.max(1, Math.round(words / 220)) : 0
 }
 
-/** The cobalt (or volt) topic tag used on datelines and index rows. */
-export function TopicTag({ post, light, className }) {
-  const topic = topicOf(post)
-  if (!topic) return null
-  return (
-    <span
-      className={cx(
-        'eyebrow rounded-sm px-1.5 py-0.5',
-        light ? 'bg-volt text-night' : 'bg-cobalt text-white',
-        className,
-      )}
-    >
-      {topic.label}
-    </span>
-  )
-}
-
 /**
- * The mono rail that sits above a headline: topic, date, reading time.
+ * The mono rail that sits above a headline: date, author, reading time.
  * Separators are rendered rather than typed so they never land at the start
  * of a wrapped line.
  */
-export function Dateline({ post, light, showTopic = true, className }) {
-  const mins = readingTime(post.body)
+export function Dateline({ post, light, className }) {
+  const mins = readingTime([...(post.intro || []), ...(post.body || [])])
   const bits = [formatDate(post.publishedAt)]
   if (post.author?.name) bits.push(post.author.name)
   if (mins) bits.push(`${mins} min read`)
 
-  const tag = showTopic && topicOf(post)
-
   return (
     <p className={cx('flex flex-wrap items-center gap-x-2.5 gap-y-2', className)}>
-      {tag && <TopicTag post={post} light={light} />}
       {bits.map((bit, i) => (
         <span key={bit} className={cx('eyebrow flex items-center gap-2.5', light ? 'text-white/70' : 'text-muted')}>
           {/* A dot goes before a bit only when something already precedes it. */}
-          {(i > 0 || tag) && (
-            <span aria-hidden="true" className={cx('size-1 rounded-full', light ? 'bg-white/35' : 'bg-line')} />
-          )}
+          {i > 0 && <span aria-hidden="true" className={cx('size-1 rounded-full', light ? 'bg-white/35' : 'bg-line')} />}
           <span className="tabular-nums">{bit}</span>
         </span>
       ))}

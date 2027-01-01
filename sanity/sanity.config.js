@@ -38,6 +38,14 @@ export default defineConfig({
               .title('Silicon Voices details')
               .schemaType('episode')
               .child(S.documentTypeList('episode').title('Episode details')),
+            S.divider(),
+            /* One document, not a list: the banner shown at the foot of every
+               blog post. A fixed id means every editor opens the same one. */
+            S.listItem()
+              .title('Blog settings')
+              .id('blogSettings')
+              .schemaType('blogSettings')
+              .child(S.document().schemaType('blogSettings').documentId('blogSettings').title('Blog settings')),
           ]),
     }),
   ],
@@ -47,5 +55,8 @@ export default defineConfig({
   document: {
     // Publishing is what puts something on the website, so say so on the button.
     actions: (prev) => prev,
+    /* Blog settings is a single document reached from the sidebar. Offering it
+       in "create new" would let someone make a second one that nothing reads. */
+    newDocumentOptions: (prev) => prev.filter((t) => t.templateId !== 'blogSettings'),
   },
 })

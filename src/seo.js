@@ -314,6 +314,9 @@ export function getMeta(path) {
       if (post.canonicalUrl) meta.canonical = post.canonicalUrl
       if (post.noindex) meta.noindex = true
       if (post.keywords?.length) meta.keywords = post.keywords
+      /* Tags are the field that does something: LinkedIn and Facebook read
+         article:tag, and Google takes them as the article's subject. */
+      if (post.tags?.length) meta.tags = post.tags
       meta.type = 'article'
       crumbs.push({ name: 'Blog', path: '/blog' }, { name: post.title, path })
       meta.ld = [
@@ -324,7 +327,8 @@ export function getMeta(path) {
           description: post.excerpt || undefined,
           url: abs(`/blog/${post.slug}`),
           datePublished: post.publishedAt,
-          dateModified: post.publishedAt,
+          dateModified: post.updatedAt || post.publishedAt,
+          ...(post.tags?.length ? { keywords: post.tags.join(', ') } : {}),
           ...(post.cover ? { image: post.cover } : {}),
           ...(post.author?.name
             ? { author: { '@type': 'Person', name: post.author.name, ...(post.author.role ? { jobTitle: post.author.role } : {}) } }
@@ -388,6 +392,8 @@ export function renderHead(meta) {
       ? '<meta name="robots" content="noindex" />'
       : `<link rel="canonical" href="${esc(meta.canonical || url)}" />`,
     meta.keywords?.length ? `<meta name="keywords" content="${esc(meta.keywords.join(', '))}" />` : '',
+    /* One article:tag per tag, which is the shape the social crawlers expect. */
+    ...(meta.tags || []).map((tag) => `<meta property="article:tag" content="${esc(tag)}" />`),
     `<meta property="og:site_name" content="${SITE.name}" />`,
     `<meta property="og:type" content="${meta.type === 'article' ? 'article' : 'website'}" />`,
     `<meta property="og:title" content="${esc(meta.title)}" />`,

@@ -1,7 +1,8 @@
-import { POSTS, getPost } from '../data/content'
-import { Breadcrumbs, Photo, Button } from '../components/ui'
-import { PortableText } from '../components/portable'
-import { Dateline, PostIndex, topicOf } from '../components/posts'
+import { BLOG_SETTINGS, POSTS, ctaFor, getPost } from '../data/content'
+import { Breadcrumbs, Photo, cx } from '../components/ui'
+import { PortableText, headingIds, headingsAcross } from '../components/portable'
+import { AuthorCard, Contents, CtaBanner, ShareRow, Tldr, UpdatedNote } from '../components/article'
+import { Dateline, PostIndex } from '../components/posts'
 import NotFound from './NotFound'
 import { useLiveContent, stillWaiting } from '../lib/useLive'
 import { PagePending } from '../components/pending'
@@ -14,8 +15,19 @@ export default function BlogPost({ params, meta }) {
   const post = getPost(params.slug) || posts.find((p) => p.slug === params.slug)
   if (!post) return stillWaiting(live) ? <PagePending /> : <NotFound meta={meta} />
 
-  const topic = topicOf(post)
   const more = posts.filter((p) => p.slug !== post.slug).slice(0, 3)
+  const cta = ctaFor(post, live.blogSettings || BLOG_SETTINGS)
+  const path = `/blog/${post.slug}`
+
+  /* The introduction already opens the piece at standfirst size, so the body
+     starts at reading size rather than giving the reader a second one. */
+  const hasIntro = Array.isArray(post.intro) && post.intro.length > 0
+
+  /* One numbering across both fields: the contents list covers headings the
+     writer put in the introduction as well, and two identical headings in
+     different fields still get two distinct anchors. */
+  const headings = headingsAcross([post.intro, post.body])
+  const ids = headingIds([post.intro, post.body])
 
   return (
     <>
@@ -30,19 +42,11 @@ export default function BlogPost({ params, meta }) {
             {post.title}
           </h1>
 
-          {post.excerpt && <p className="mt-7 max-w-[58ch] font-display text-xl text-muted lg:text-2xl">{post.excerpt}</p>}
-
-          {post.author?.name && (
-            <div className="mt-9 flex items-center gap-4 border-t border-line pt-7">
-              {post.author.photo && (
-                <img src={post.author.photo} alt="" className="size-12 rounded-full object-cover" />
-              )}
-              <p className="text-sm">
-                <span className="block font-medium text-ink">{post.author.name}</span>
-                {post.author.role && <span className="block text-muted">{post.author.role}</span>}
-              </p>
-            </div>
+          {!hasIntro && post.excerpt && (
+            <p className="mt-7 max-w-[58ch] font-display text-xl text-muted lg:text-2xl">{post.excerpt}</p>
           )}
+
+          <UpdatedNote date={post.updatedAt} className="mt-7" />
         </div>
       </header>
 
@@ -62,7 +66,16 @@ export default function BlogPost({ params, meta }) {
 
       <article className="section">
         <div className="wrap">
-          <PortableText value={post.body} />
+          <Tldr text={post.tldr} className="max-w-[65ch]" />
+
+          {/* Contents before the writing, so every link in it points forward. */}
+          {post.showToc && <Contents items={headings} className={cx('max-w-[65ch]', post.tldr && 'mt-8')} />}
+
+          {hasIntro && <PortableText value={post.intro} ids={ids} className="mt-12" />}
+
+          <PortableText value={post.body} ids={ids} standfirst={!hasIntro} className="mt-12" />
+
+          <ShareRow title={post.title} path={path} className="mt-14 max-w-[65ch] border-t border-line pt-8" />
         </div>
       </article>
 
@@ -101,10 +114,15 @@ export default function BlogPost({ params, meta }) {
               Frequently asked questions
             </h2>
             <dl className="mt-6 max-w-[65ch] border-t border-line">
-              {post.faq.map((f) => (
-                <div key={f.question} className="border-b border-line py-6">
-                  <dt className="font-display text-xl text-ink">{f.question}</dt>
-                  <dd className="mt-2 whitespace-pre-line text-muted">{f.answer}</dd>
+              {post.faq.map((f, i) => (
+                <div key={f.question} className="grid gap-x-5 border-b border-line py-6 sm:grid-cols-[3rem_1fr]">
+                  <span aria-hidden="true" className="condensed hidden text-2xl text-line tabular-nums sm:block">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <div className="min-w-0">
+                    <dt className="font-display text-xl text-ink">{f.question}</dt>
+                    <dd className="mt-2 whitespace-pre-line text-muted">{f.answer}</dd>
+                  </div>
                 </div>
               ))}
             </dl>
@@ -112,24 +130,17 @@ export default function BlogPost({ params, meta }) {
         </section>
       )}
 
-      {/* Byline card: who wrote it, and a way back into the programme. */}
+      {cta && (
+        <section aria-label="What to do next" className="pb-16 lg:pb-20">
+          <div className="wrap">
+            <CtaBanner cta={cta} />
+          </div>
+        </section>
+      )}
+
       <section aria-label="About the author" className="pb-20 lg:pb-28">
         <div className="wrap">
-          <div className="flex flex-col gap-6 rounded-xl border border-line bg-surface p-7 sm:flex-row sm:items-center sm:justify-between lg:p-9">
-            <div className="flex items-center gap-4">
-              {post.author?.photo && (
-                <img src={post.author.photo} alt="" className="size-14 shrink-0 rounded-full object-cover" />
-              )}
-              <div>
-                <p className="eyebrow text-muted">{post.author?.name ? 'Written by' : 'Published by'}</p>
-                <p className="mt-1.5 font-display text-xl text-ink">{post.author?.name || 'Technophiles India'}</p>
-                {post.author?.role && <p className="text-sm text-muted">{post.author.role}</p>}
-              </div>
-            </div>
-            <Button to={topic ? topic.path : '/events'} variant="secondary">
-              {topic ? `See ${topic.label} events` : 'See upcoming events'}
-            </Button>
-          </div>
+          <AuthorCard author={post.author} />
         </div>
       </section>
 

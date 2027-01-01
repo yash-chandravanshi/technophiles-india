@@ -16,7 +16,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { loadEnv, ROOT as root } from './lib/env.mjs'
-import { EPISODES, POSTS, ROUNDTABLES } from '../src/data/groq.js'
+import { BLOG_SETTINGS, EPISODES, POSTS, ROUNDTABLES } from '../src/data/groq.js'
 
 /* Vite reads .env files for the browser bundle; this script is plain Node and
    has to read them itself, or it reports "not configured" with the answer
@@ -29,7 +29,7 @@ const SANITY_DATASET = process.env.SANITY_DATASET || process.env.VITE_SANITY_DAT
 const YT_KEY = process.env.YOUTUBE_API_KEY || ''
 const YT_PLAYLIST = process.env.YOUTUBE_PLAYLIST_ID || ''
 
-const empty = { roundtables: [], posts: [], episodes: [], fetchedAt: null, sources: [] }
+const empty = { roundtables: [], posts: [], episodes: [], blogSettings: null, fetchedAt: null, sources: [] }
 
 /* Say which file was read and what is missing from it, rather than naming a
    variable and leaving the reader to guess where it should live. */
@@ -66,7 +66,7 @@ async function getJSON(url, what) {
  * different depending on whether the page had been rebuilt. One definition
  * makes that impossible.
  */
-const GROQ = { roundtables: ROUNDTABLES, posts: POSTS, episodes: EPISODES }
+const GROQ = { roundtables: ROUNDTABLES, posts: POSTS, episodes: EPISODES, blogSettings: BLOG_SETTINGS }
 
 async function fromSanity() {
   if (!SANITY_PROJECT) {
@@ -214,6 +214,9 @@ try {
   if (s) {
     result.roundtables = s.roundtables
     result.posts = s.posts
+    /* A single document, not a list: null is a real answer here, meaning
+       nobody has written the shared blog banner yet. */
+    result.blogSettings = Array.isArray(s.blogSettings) ? s.blogSettings[0] || null : s.blogSettings || null
     result.sources.push('sanity')
     var episodeDetails = s.episodes
   }

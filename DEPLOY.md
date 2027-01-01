@@ -234,6 +234,23 @@ a minute.
 
 ---
 
+## 6b. Write the shared blog banner
+
+Every blog post carries a promotional banner at its foot, and the blog index
+carries the same one. It is written once, not per post.
+
+In the Studio, open **Blog settings** in the sidebar (below Silicon Voices
+details) and fill in the default banner: a small label, a heading, a
+supporting line, the button text and where the button goes. Publish it.
+
+Until that document exists no banner appears anywhere, which is the correct
+behaviour rather than a fault — an empty banner would be worse than none.
+
+A single post can override it: open the post, go to the **Call to action**
+tab and choose "Write one just for this post", or "No banner on this post".
+To pull the banner from the whole archive at once, switch off "Show the
+banner on posts" in Blog settings.
+
 ## 7. The domain
 
 **Domain management → Add a domain → `technophilesindia.com`.**

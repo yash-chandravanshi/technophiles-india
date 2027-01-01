@@ -7,15 +7,15 @@
  */
 import { useEffect, useState } from 'react'
 import { configured, fetchLive } from './live'
-import { shapePosts, shapeRoundtables } from '../data/remote'
+import { shapeBlogSettings, shapePosts, shapeRoundtables } from '../data/remote'
 
 /* off      — no project id in the build, so there is nothing to ask
    loading  — the request is out; keep showing built-in content
    ready    — answered; `roundtables` and `posts` are current
    failed   — could not ask or could not parse; built-in content stands */
-const OFF = { status: 'off', roundtables: null, posts: null }
-const LOADING = { status: 'loading', roundtables: null, posts: null }
-const FAILED = { status: 'failed', roundtables: null, posts: null }
+const OFF = { status: 'off', roundtables: null, posts: null, blogSettings: null }
+const LOADING = { status: 'loading', roundtables: null, posts: null, blogSettings: null }
+const FAILED = { status: 'failed', roundtables: null, posts: null, blogSettings: null }
 
 export function useLiveContent() {
   const [state, setState] = useState(configured ? LOADING : OFF)
@@ -23,7 +23,7 @@ export function useLiveContent() {
   useEffect(() => {
     if (!configured) return undefined
     let alive = true
-    fetchLive().then(({ roundtables, posts }) => {
+    fetchLive().then(({ roundtables, posts, blogSettings }) => {
       if (!alive) return
       if (roundtables === null && posts === null) {
         setState(FAILED)
@@ -33,6 +33,9 @@ export function useLiveContent() {
         status: 'ready',
         roundtables: roundtables ? shapeRoundtables(roundtables) : null,
         posts: posts ? shapePosts(posts) : null,
+        /* undefined means the field was absent; null is a real "no banner",
+           so only an absent value falls back to what the build knew. */
+        blogSettings: blogSettings === undefined ? null : shapeBlogSettings(blogSettings),
       })
     })
     return () => {

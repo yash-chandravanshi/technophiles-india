@@ -1,34 +1,21 @@
-import { useState } from 'react'
-import { POSTS } from '../data/content'
-import { TOPICS } from '../data/events'
+import { BLOG_SETTINGS, POSTS } from '../data/content'
 import { Link } from '../lib/router'
-import { PageHero, Photo, PlaceholderNote, Eyebrow, cx } from '../components/ui'
+import { PageHero, Photo, PlaceholderNote, Eyebrow } from '../components/ui'
+import { CtaBanner } from '../components/article'
 import { Dateline, PostIndex } from '../components/posts'
 import { useLiveContent } from '../lib/useLive'
 
-/* The chip row is only worth its space once there is a real archive to sift,
-   and only for topics that actually have posts. */
-const FILTER_FROM = 5
-
 export default function Blog({ meta }) {
-  const [topic, setTopic] = useState('all')
-
   /* Posts published since the build appear without one. Until Sanity answers,
      and if it never does, these are the posts the page was built with. */
   const live = useLiveContent()
   const posts = live.posts || POSTS
+  const cta = (live.blogSettings || BLOG_SETTINGS)?.cta || null
 
-  const used = Object.keys(TOPICS).filter((k) => posts.some((p) => p.topics?.includes(k)))
-  const showFilter = posts.length >= FILTER_FROM && used.length > 1
-
-  const filtering = showFilter && topic !== 'all'
-  const shown = filtering ? posts.filter((p) => p.topics?.includes(topic)) : posts
-
-  /* Unfiltered, the newest post leads the page like a front page and the rest
-     fall into the index. Filtered, everything is an index row, so the reader
-     sees one plain list of what matched. */
-  const lead = filtering ? null : shown[0]
-  const rest = filtering ? shown : shown.slice(1)
+  /* The newest post leads the page like a front page; the rest fall into the
+     typographic index below it. */
+  const lead = posts[0]
+  const rest = posts.slice(1)
 
   return (
     <>
@@ -56,32 +43,11 @@ export default function Blog({ meta }) {
       {posts.length > 0 && (
         <section aria-labelledby="posts-title" className="section">
           <div className="wrap">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <Eyebrow>{filtering ? 'Filtered' : 'Latest'}</Eyebrow>
-                <h2 id="posts-title" className="mt-3 text-3xl lg:text-4xl">
-                  {filtering ? `${TOPICS[topic].label} · ${shown.length} post${shown.length === 1 ? '' : 's'}` : 'From the desk'}
-                </h2>
-              </div>
-
-              {showFilter && (
-                <div role="group" aria-label="Filter posts by topic" className="flex flex-wrap gap-2">
-                  {[['all', 'All posts'], ...used.map((k) => [k, TOPICS[k].label])].map(([k, label]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      aria-pressed={topic === k}
-                      onClick={() => setTopic(k)}
-                      className={cx(
-                        'inline-flex h-11 items-center rounded-full border px-4 text-sm font-medium transition-colors duration-150',
-                        topic === k ? 'border-ink bg-ink text-paper' : 'border-line text-ink hover:border-brand hover:text-brand',
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
+            <div>
+              <Eyebrow>Latest</Eyebrow>
+              <h2 id="posts-title" className="mt-3 text-3xl lg:text-4xl">
+                From the desk
+              </h2>
             </div>
 
             {/* The lead: set like the front page of the programme. */}
@@ -120,18 +86,10 @@ export default function Blog({ meta }) {
               </article>
             )}
 
-            {rest.length > 0 && (
-              <PostIndex posts={rest} start={lead ? 2 : 1} className={lead ? 'mt-14 lg:mt-20' : 'mt-10'} />
-            )}
+            {rest.length > 0 && <PostIndex posts={rest} start={2} className="mt-14 lg:mt-20" />}
 
-            {filtering && shown.length === 0 && (
-              <p className="mt-10 border-t border-line pt-10 text-muted">
-                Nothing under {TOPICS[topic].label} yet.{' '}
-                <button type="button" onClick={() => setTopic('all')} className="font-medium text-brand underline underline-offset-4">
-                  Show all posts
-                </button>
-              </p>
-            )}
+            {/* The same banner the posts carry, edited once in Blog settings. */}
+            {cta && <CtaBanner cta={cta} className="mt-16 lg:mt-20" />}
           </div>
         </section>
       )}

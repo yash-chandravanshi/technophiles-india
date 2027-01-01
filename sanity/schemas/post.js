@@ -2,11 +2,14 @@
  * Blog post. Publishing one puts it on /blog and gives it a page at /blog/<slug>.
  *
  * Grouped so the writer meets the fields in the order they think about them:
- * write it, illustrate it, answer the obvious questions, then tune how Google
- * and LinkedIn see it. Every SEO field is optional and falls back to the real
- * content, so a post written without opening that tab is still correct.
+ * write it, illustrate it, answer the obvious questions, decide what it should
+ * sell, then tune how Google and LinkedIn see it. Everything outside Write is
+ * optional and falls back to the real content, so a post written without
+ * opening another tab is still complete and still correct.
  */
 import { PenLine } from 'lucide-react'
+import { bodyBlocks, textBlock, imageBlock, calloutBlock, tableBlock, videoBlock } from './blocks'
+import { ctaFields } from './blogSettings'
 
 export default {
   name: 'post',
@@ -18,6 +21,7 @@ export default {
     { name: 'write', title: 'Write', default: true },
     { name: 'images', title: 'Images' },
     { name: 'faq', title: 'FAQ' },
+    { name: 'promote', title: 'Call to action' },
     { name: 'seo', title: 'Search & sharing' },
   ],
 
@@ -29,7 +33,7 @@ export default {
       type: 'string',
       group: 'write',
       validation: (R) => R.required().max(120),
-      description: 'This is the page’s H1. There is only one per page, so the body has no H1 of its own.',
+      description: 'This is the page’s H1. There is only one per page, which is why the editors below start at H2.',
     },
     {
       name: 'slug',
@@ -42,13 +46,42 @@ export default {
     },
     {
       name: 'excerpt',
-      title: 'Introduction',
+      title: 'Summary',
+      type: 'text',
+      rows: 2,
+      group: 'write',
+      validation: (R) => R.max(300),
+      description:
+        'One or two plain sentences. Used on the blog listing and as the Google description. Leave it empty and the opening of the introduction is used instead.',
+    },
+    {
+      name: 'tldr',
+      title: 'TL;DR box',
       type: 'text',
       rows: 3,
       group: 'write',
-      validation: (R) => R.required().max(300),
       description:
-        'One or two sentences. Opens the post, sits on the blog listing, and is the Google description unless you write a different one under Search & sharing.',
+        'Optional. Printed in a box at the very top, above the introduction, for readers who want the answer before the argument.',
+    },
+    {
+      /* The same editor as the Body, deliberately: a writer who learns the
+         toolbar once knows it everywhere. */
+      name: 'intro',
+      title: 'Introduction',
+      type: 'array',
+      group: 'write',
+      of: [textBlock, imageBlock, calloutBlock],
+      description: 'Opens the post. Full formatting: headings, quotes, lists, links, bold and italic.',
+    },
+    {
+      name: 'body',
+      title: 'Body',
+      type: 'array',
+      group: 'write',
+      validation: (R) => R.required(),
+      of: bodyBlocks,
+      description:
+        'The post itself. Alongside text you can place an image, a callout box, a table and a YouTube video. Headings you use here build the contents list automatically.',
     },
     {
       name: 'author',
@@ -58,8 +91,16 @@ export default {
       fields: [
         { name: 'name', title: 'Name', type: 'string' },
         { name: 'role', title: 'Job title', type: 'string' },
+        {
+          name: 'bio',
+          title: 'One-line bio',
+          type: 'text',
+          rows: 2,
+          description: 'Optional. Printed in the author box at the end of the post.',
+        },
         { name: 'photo', title: 'Photo', type: 'image', options: { hotspot: true } },
       ],
+      description: 'Without a photo the author box shows their initials, which looks deliberate rather than broken.',
     },
     {
       name: 'publishedAt',
@@ -71,87 +112,20 @@ export default {
       description: 'A date in the future keeps the post off the site until then, as long as the site rebuilds that day.',
     },
     {
-      name: 'topics',
-      title: 'Topics',
-      type: 'array',
+      name: 'updatedAt',
+      title: 'Last updated',
+      type: 'datetime',
       group: 'write',
-      of: [{ type: 'string' }],
-      options: {
-        list: [
-          { title: 'DevOps & Platform', value: 'devops' },
-          { title: 'CIO & IT Leadership', value: 'cio' },
-          { title: 'CISO & Security', value: 'ciso' },
-          { title: 'AI & Data', value: 'ai' },
-          { title: 'GCC Leadership', value: 'gcc' },
-        ],
-      },
+      description:
+        'Optional. Set this when you revise a published post. It prints as "Updated <date>" and tells Google the piece is maintained.',
     },
     {
-      name: 'body',
-      title: 'The post',
-      type: 'array',
+      name: 'showToc',
+      title: 'Show the contents list',
+      type: 'boolean',
       group: 'write',
-      validation: (R) => R.required(),
-      of: [
-        {
-          type: 'block',
-          styles: [
-            { title: 'Paragraph', value: 'normal' },
-            { title: 'Heading (H2)', value: 'h2' },
-            { title: 'Sub-heading (H3)', value: 'h3' },
-            { title: 'Minor heading (H4)', value: 'h4' },
-            { title: 'Quote', value: 'blockquote' },
-          ],
-          lists: [
-            { title: 'Bullets', value: 'bullet' },
-            { title: 'Numbers', value: 'number' },
-          ],
-          marks: {
-            decorators: [
-              { title: 'Bold', value: 'strong' },
-              { title: 'Italic', value: 'em' },
-              { title: 'Underline', value: 'underline' },
-              { title: 'Code', value: 'code' },
-            ],
-            annotations: [
-              {
-                name: 'link',
-                title: 'Link',
-                type: 'object',
-                fields: [
-                  {
-                    name: 'href',
-                    title: 'Address',
-                    type: 'string',
-                    validation: (R) =>
-                      R.required().custom((v) =>
-                        !v || /^(https?:\/\/|mailto:|tel:|\/)/.test(v)
-                          ? true
-                          : 'Start with https://, mailto:, tel:, or / for a page on this site.',
-                      ),
-                    description: 'A full address, or start with / to link inside this site, such as /what-we-do/cxo-roundtables.',
-                  },
-                  { name: 'newTab', title: 'Open in a new tab', type: 'boolean', initialValue: false },
-                ],
-              },
-            ],
-          },
-        },
-        {
-          type: 'image',
-          options: { hotspot: true },
-          fields: [
-            {
-              name: 'alt',
-              title: 'Describe this image',
-              type: 'string',
-              description: 'Read aloud to people using a screen reader, and shown if the image fails to load.',
-              validation: (R) => R.required().warning('Without this the image is invisible to screen readers and to Google.'),
-            },
-            { name: 'caption', title: 'Caption', type: 'string', description: 'Printed under the image.' },
-          ],
-        },
-      ],
+      initialValue: true,
+      description: 'Built automatically from the headings in the Body. It only appears when the post has at least two.',
     },
 
     /* ---------------- images ---------------- */
@@ -176,7 +150,8 @@ export default {
       title: 'Gallery',
       type: 'array',
       group: 'images',
-      description: 'Shown as a grid at the end of the post. Leave empty for no gallery.',
+      description:
+        'Shown as a grid at the end of the post. For a picture that belongs beside a particular paragraph, place it in the Body instead.',
       of: [
         {
           type: 'image',
@@ -222,6 +197,38 @@ export default {
       ],
     },
 
+    /* ---------------- promote ---------------- */
+    {
+      name: 'ctaMode',
+      title: 'Banner at the foot of this post',
+      type: 'string',
+      group: 'promote',
+      initialValue: 'default',
+      options: {
+        list: [
+          { title: 'Use the shared banner from Blog settings', value: 'default' },
+          { title: 'Write one just for this post', value: 'custom' },
+          { title: 'No banner on this post', value: 'off' },
+        ],
+        layout: 'radio',
+      },
+      description: 'The shared banner is edited once under Blog settings and appears on every post that uses it.',
+    },
+    {
+      name: 'cta',
+      title: 'Banner for this post',
+      type: 'object',
+      group: 'promote',
+      hidden: ({ parent }) => parent?.ctaMode !== 'custom',
+      fields: ctaFields(),
+      validation: (R) =>
+        R.custom((v, ctx) => {
+          if (ctx.parent?.ctaMode !== 'custom') return true
+          if (!v?.heading || !v?.label || !v?.url) return 'Give the banner a heading, button text and an address.'
+          return true
+        }),
+    },
+
     /* ---------------- seo ---------------- */
     {
       name: 'metaTitle',
@@ -238,17 +245,27 @@ export default {
       rows: 3,
       group: 'seo',
       validation: (R) => R.max(160).warning('Google usually cuts the description around 160 characters.'),
-      description: 'The grey text under the blue line. Leave empty to use the introduction.',
+      description: 'The grey text under the blue line. Leave empty to use the summary.',
     },
     {
-      name: 'keywords',
-      title: 'Keywords',
+      name: 'tags',
+      title: 'Tags',
       type: 'array',
       group: 'seo',
       of: [{ type: 'string' }],
       options: { layout: 'tags' },
       description:
-        'Press Enter after each. Worth saying plainly: Google has ignored this tag for years. It is here because it is asked for, and it costs nothing. What actually ranks a post is the title, the headings and the writing.',
+        'What the post is about, two or three words each. Press Enter after every one. These are published as article tags, which LinkedIn and Facebook read, and are given to Google as the article’s subject matter.',
+    },
+    {
+      name: 'keywords',
+      title: 'Meta keywords',
+      type: 'array',
+      group: 'seo',
+      of: [{ type: 'string' }],
+      options: { layout: 'tags' },
+      description:
+        'The old <meta keywords> tag. Worth saying plainly: Google has ignored it for years, and Tags above is the field that does something. This is here because it was asked for and it costs nothing.',
     },
     {
       name: 'canonicalUrl',
