@@ -244,3 +244,33 @@ export function Disclosure({ label, children }) {
     </div>
   )
 }
+
+/*
+ * Partner logos, one size everywhere.
+ *
+ * Uploads arrive at every shape and resolution, so a fixed height with
+ * object-contain is what makes a row of them look deliberate: each occupies
+ * the same visual weight, none is stretched, and a very wide wordmark is
+ * capped rather than allowed to dwarf the rest.
+ *
+ * No plate, no border. In dark mode a dark logo on a near-black background
+ * would disappear, so logos are flattened to a white silhouette there, which
+ * is the usual treatment for a logo wall and reads as intentional.
+ */
+export const LOGO_IMG = [
+  'h-9 w-auto max-w-[150px] object-contain sm:h-10 sm:max-w-[180px]',
+  /* Partners send a mix of transparent PNGs and JPGs with a baked-in white
+     background. Multiply drops that white into the warm paper, so a JPG stops
+     showing as a pale rectangle among the transparent ones. */
+  'mix-blend-multiply',
+  /* Dark mode cannot use the same trick: most of these marks are dark, and
+     inverting them turns any white-backed JPG into a solid white block. A snug
+     light plate behind the logo itself is what works for both kinds. */
+  'dark:mix-blend-normal dark:rounded-md dark:bg-white dark:p-2',
+].join(' ')
+
+/** A partner with no logo falls back to its name, set at the same height. */
+export function PartnerLogo({ name, logo }) {
+  if (!logo) return <span className="font-display text-lg font-medium tracking-tight text-muted">{name}</span>
+  return <img src={logo} alt={name} loading="lazy" decoding="async" className={LOGO_IMG} />
+}

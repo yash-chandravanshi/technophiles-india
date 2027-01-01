@@ -5,7 +5,7 @@ import { SERVICES, FORMATS, INDUSTRIES, PARTNERS, MEDIA, PUBLICATIONS, EPISODES 
 import { featuredEvent, upcomingEvents, getEvent, SERIES, TOPICS, eventTopics } from '../data/events'
 import { formatDate, daysUntil, dateBlock, weekday } from '../lib/format'
 import { Link } from '../lib/router'
-import { Button, TextLink, Eyebrow, SectionHeader, Photo, PlaceholderNote, cx } from '../components/ui'
+import { Button, TextLink, Eyebrow, SectionHeader, Photo, PartnerLogo, PlaceholderNote, cx } from '../components/ui'
 import { EventCard, Pass, TicketKey, photoBrief } from '../components/events'
 import { HeroVideo, YouTube, WatchLink } from '../components/media'
 import { RegistrationForm } from '../components/forms'
@@ -328,14 +328,10 @@ function SiliconVoicesBand() {
 /* 7 ---------- Partners ---------- */
 export function LogoGrid({ partners, columns = 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6' }) {
   return (
-    <ul className={cx('grid gap-px overflow-hidden rounded-xl border border-line bg-line', columns)}>
+    <ul className={cx('grid items-center gap-x-10 gap-y-12', columns)}>
       {partners.map((p) => (
-        <li key={p.name} className={cx('grid h-24 place-items-center px-3 text-center sm:h-28', p.logo ? 'bg-white' : 'bg-raised')}>
-          {p.logo ? (
-            <img src={p.logo} alt={p.name} className="max-h-12 w-auto max-w-[78%] object-contain" loading="lazy" decoding="async" />
-          ) : (
-            <span className="font-display text-lg font-medium tracking-tight text-muted">{p.name}</span>
-          )}
+        <li key={p.name} className="flex justify-center">
+          <PartnerLogo name={p.name} logo={p.logo} />
         </li>
       ))}
     </ul>

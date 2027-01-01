@@ -10,7 +10,7 @@ const logoFor = (name, e) =>
   PARTNERS.find((p) => p.logo && (norm(p.name) === norm(name) || norm(p.name).startsWith(norm(name)) || norm(name).startsWith(norm(p.name))))?.logo
 import { dateBlock, daysUntil, formatDate, initials, isUpcoming, weekday } from '../lib/format'
 import { Link, scrollToId } from '../lib/router'
-import { Breadcrumbs, Eyebrow, Photo, Button, PlaceholderNote, cx } from '../components/ui'
+import { Breadcrumbs, Eyebrow, Photo, Button, PartnerLogo, PlaceholderNote, cx } from '../components/ui'
 import { EventCard, Pass, formatLabel, bannerTone } from '../components/events'
 import { RegistrationForm } from '../components/forms'
 import { YouTube } from '../components/media'
@@ -29,13 +29,6 @@ function Block({ id, title, children, className }) {
   )
 }
 
-/** Keep the last partner cell from leaving an empty grey gap in a 2- or 3-column grid. */
-function lastCellSpan(n) {
-  if (n < 3) return ''
-  const mobile = n % 2 === 1 ? 'col-span-2' : ''
-  const desktop = n % 3 === 1 ? 'sm:col-span-3' : n % 3 === 2 ? 'sm:col-span-2' : 'sm:col-span-1'
-  return cx(mobile, desktop)
-}
 
 /*
  * Resolves the slug before rendering anything.
@@ -194,11 +187,13 @@ function EntryPage({ e, meta }) {
             {/* Roundtables are invitation-only, which used to hide this block
                 entirely. Partners still sponsor them, and their logos belong
                 on the page. */}
+            {/* A flex row rather than a grid: an event usually has one or two
+                partners, and a grid leaves them stranded in a corner. */}
             {e.partners.length > 0 ? (
-              <ul className={cx('grid gap-px overflow-hidden rounded-xl border border-line bg-line', e.partners.length === 1 ? 'max-w-xs' : 'grid-cols-2', e.partners.length > 2 && 'sm:grid-cols-3')}>
-                {e.partners.map((p, i) => (
-                  <li key={p} className={cx('grid h-20 place-items-center px-4 text-center text-sm font-medium text-muted', logoFor(p, e) ? 'bg-white' : 'bg-raised', i === e.partners.length - 1 && lastCellSpan(e.partners.length))}>
-                    {logoFor(p, e) ? <img src={logoFor(p, e)} alt={p} loading="lazy" decoding="async" className="max-h-10 w-auto max-w-[78%] object-contain" /> : p}
+              <ul className="flex flex-wrap items-center gap-x-12 gap-y-8">
+                {e.partners.map((p) => (
+                  <li key={p}>
+                    <PartnerLogo name={p} logo={logoFor(p, e)} />
                   </li>
                 ))}
               </ul>
